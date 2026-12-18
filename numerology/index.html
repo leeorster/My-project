@@ -156,7 +156,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;font-size:14px;color:v
 
 <section class="results" aria-live="polite">
   <article class="res"><h2>מספר גורל</h2><div class="num" id="dN">-</div><span class="badge" id="dB" hidden>מספר מאסטר</span><div class="steps" id="dS"></div><div class="mean" id="dM"></div>
-    <div class="rule">סכום כל ספרות תאריך הלידה, מצמצמים לספרה אחת. 11 ו-22 לא מצמצמים.</div></article>
+    <div class="rule">סכום כל ספרות תאריך הלידה, מצמצמים לספרה אחת. 11 נשאר רק לנולדי נובמבר או ה-11 וה-29 בחודש, ו-22 רק לנולדי ה-22 (לפי הספר).</div></article>
   <article class="res"><h2>יום לידה</h2><div class="num" id="bN">-</div><div class="steps" id="bS"></div><div class="mean" id="bM"></div>
     <div class="rule">איך רואים אותך מבחוץ. מצמצמים את יום הלידה לספרה אחת. 11, 22 ו-29 הם ימי מאסטר, ו-10, 20 ו-30 הם ימים מועצמים.</div></article>
   <article class="res"><h2>שנה אישית</h2><div class="num" id="yN">-</div><div class="steps" id="yS"></div><div class="mean" id="yM"></div><div class="hy" id="yH"></div>
@@ -357,6 +357,14 @@ function reduce(n,keepMaster){
   }
   return {n,chain};
 }
+// destiny: 11 stays only for November / day 11 or 29; 22 only for day 22 (per the book)
+function destiny(t,D,M){
+  const r=reduce(t,true);
+  if(r.n===11&&!(M===11||D===11||D===29)||r.n===22&&D!==22){
+    const w=r.n,d=digits(w);r.n=sum(d);r.chain.push(d.join('+')+' = '+r.n);r.was=w;
+  }
+  return r;
+}
 const fmt=(parts,total,red)=>'<b>'+parts+'</b> = '+total+(red.chain.length>1?' → '+red.chain.slice(1).join(' → '):'');
 const add=(a,b,red)=>'<span dir="ltr">'+a+' + '+b+' = '+(a+b)+(red.chain.length>1?' → '+red.n:'')+'</span>';
 const head=(n,pre)=>'<b>'+(pre?pre+' ':'')+n+' - '+GEN[n].k+'</b>';
@@ -373,15 +381,13 @@ function calc(){
   if(b&&Y){
     // destiny
     const all=[...digits(D),...digits(M),...digits(Y)];
-    const t=sum(all),r=reduce(t,true);st.d=r.n;st.date=all;got.add(r.n);
+    const t=sum(all),r=destiny(t,D,M);st.d=r.n;st.date=all;got.add(r.n);
     $('dN').textContent=r.n;$('dB').hidden=!(r.n===11||r.n===22);
     $('dS').innerHTML=fmt(all.join('+'),t,r);
     let dm=head(r.n)+MEAN.d[r.n];
-    if(r.n===11||r.n===22){
-      const fits=r.n===11?(M===11||D===11||D===29):D===22;
-      dm+='<br><small>'+(r.n===11?'לפי הספר, 11 פועל במלוא עוצמתו אצל נולדי נובמבר ונולדי ה-11 או ה-29 בחודש.':'לפי הספר, 22 פועל במלוא עוצמתו אצל נולדי ה-22 בחודש.')+
-        (fits?' זה מתקיים כאן.':' זה לא מתקיים כאן, ולכן כדאי לקרוא גם את ההסבר של '+one(r.n)+'.')+'</small>';
-    }
+    if(r.n===11)dm+='<br><small>11 נשאר מספר מאסטר כי לפי הספר הוא פועל אצל נולדי נובמבר ונולדי ה-11 או ה-29 בחודש.</small>';
+    else if(r.n===22)dm+='<br><small>22 נשאר מספר מאסטר כי לפי הספר הוא פועל אצל נולדי ה-22 בחודש.</small>';
+    else if(r.was)dm+='<br><small>הסכום יצא '+r.was+', אבל לפי הספר '+(r.was===11?'11 פועל רק אצל נולדי נובמבר ונולדי ה-11 או ה-29 בחודש':'22 פועל רק אצל נולדי ה-22 בחודש')+', ולכן מצמצמים ל-'+r.n+'.</small>';
     $('dM').innerHTML=dm;
     // birth day
     const bt=sum(digits(D)),br=D===11||D===22?{n:D,chain:[D]}:reduce(bt,true);st.b=br.n;got.add(br.n);
@@ -549,7 +555,7 @@ function person(k,rel){
   const nm=$(k+'n').value.trim(),r=role(rel,k==='pA'?'A':'B',g);
   if(!b)return {ok:false,r,nm,g};
   const [Y,M,D]=b.split('-').map(Number);
-  const d=reduce(sum([...digits(D),...digits(M),...digits(Y)]),true).n;
+  const d=destiny(sum([...digits(D),...digits(M),...digits(Y)]),D,M).n;
   const c=reduce(sum(digits(Y)),false).n;
   return {ok:true,r,nm,g,d,c,y:pyear(D,M),label:nm?escH(nm)+' ('+r+')':r};
 }
