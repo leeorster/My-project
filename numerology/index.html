@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>מחשבון נומרולוגיה</title>
-<meta name="claude:search" content="מחשבון נומרולוגיה אינטראקטיבי בעברית: מזינים תאריך לידה ושם מלא בעברית ובאנגלית ומקבלים מספר גורל, שנה אישית, אתגר חיים וערך השם, עם כל שלבי החישוב והצמצום. טבלת הגימטרייה בעברית ובאנגלית מוצגת ומדגישה את האותיות שבשם. Numerology calculator, life path number, personal year, name value.">
+<meta name="claude:search" content="מחשבון נומרולוגיה אינטראקטיבי בעברית: מזינים תאריך לידה ושם מלא בעברית ובאנגלית ומקבלים מספר גורל, שנה אישית, אתגר חיים וערך השם, עם הסבר משמעות לכל מספר ועם כל שלבי החישוב והצמצום. טבלת הגימטרייה בעברית ובאנגלית מוצגת ומדגישה את האותיות שבשם. Numerology calculator, life path number, personal year, name value.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -47,6 +47,19 @@ small{color:var(--soft);font-size:14px}
 .lt span:last-child{font-size:14px;color:var(--acc);font-weight:700}
 .lt.skip span:last-child{color:var(--soft)}
 .wsum{font-size:14px;color:var(--soft);margin-top:6px}
+.mean{background:var(--accSoft);border-radius:10px;padding:12px 14px;font-size:16px;line-height:1.5}
+.mean:empty{display:none}
+.mean b{color:var(--acc);display:block;font-size:17px;margin-bottom:2px}
+.gloss{margin-top:28px}
+.gloss h2{font-size:clamp(28px,4vw,40px);margin:0 0 4px}
+.gloss>p{margin:0 0 14px;color:var(--soft)}
+.glist{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.g{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:start}
+.g .num{font-size:44px;grid-row:span 3}
+.g h3{margin:0;font-size:18px}
+.g p{margin:0;font-size:15px}
+.g .sh{color:var(--soft);font-size:14px}
+.g.on{border:2px solid var(--acc);background:var(--accSoft)}
 .tables{display:grid;gap:16px;margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
 table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:center}
 th,td{border:1px solid var(--line);padding:8px 2px;font-size:18px}
@@ -86,25 +99,33 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;font-size:14px;color:v
 </form>
 
 <section class="results" aria-live="polite">
-  <article class="res"><h2>מספר גורל</h2><div class="num" id="dN">-</div><span class="badge" id="dB" hidden>מספר מאסטר</span><div class="steps" id="dS"></div>
+  <article class="res"><h2>מספר גורל</h2><div class="num" id="dN">-</div><span class="badge" id="dB" hidden>מספר מאסטר</span><div class="steps" id="dS"></div><div class="mean" id="dM"></div>
     <div class="rule">סכום כל ספרות תאריך הלידה, מצמצמים לספרה אחת. 11 ו-22 לא מצמצמים.</div></article>
-  <article class="res"><h2>שנה אישית</h2><div class="num" id="yN">-</div><div class="steps" id="yS"></div>
+  <article class="res"><h2>שנה אישית</h2><div class="num" id="yN">-</div><div class="steps" id="yS"></div><div class="mean" id="yM"></div>
     <div class="rule">יום לידה + חודש לידה + השנה הנוכחית, מצמצמים עד ספרה אחת (גם 11 ו-22). נולדי יולי-דצמבר: מוסיפים 1.</div></article>
-  <article class="res"><h2>אתגר חיים</h2><div class="num" id="cN">-</div><div class="steps" id="cS"></div>
+  <article class="res"><h2>אתגר חיים</h2><div class="num" id="cN">-</div><div class="steps" id="cS"></div><div class="mean" id="cM"></div>
     <div class="rule">סכום ספרות שנת הלידה, מצמצמים עד ספרה אחת. לדוגמה 1988 = 1+9+8+8 = 17 = 8.</div></article>
 </section>
 
 <section class="name">
   <article class="res"><h2>ערך השם בעברית</h2>
     <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="num" id="heN">-</div><div class="steps" id="heS" style="flex:1 1 220px"></div></div>
+    <div class="mean" id="heM"></div>
     <div class="words" id="heW"></div>
     <div class="rule">כל אות מומרת למספר לפי הטבלה, מסכמים ומצמצמים עד ספרה אחת. אותיות סופיות (ך ם ן ף ץ) מקבלות את ערך האות הרגילה.</div>
   </article>
   <article class="res"><h2>ערך השם באנגלית</h2>
     <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="num" id="enN">-</div><div class="steps" id="enS" style="flex:1 1 220px"></div></div>
+    <div class="mean" id="enM"></div>
     <div class="words" id="enW" dir="ltr"></div>
     <div class="rule">כל אות מומרת למספר לפי הטבלה באנגלית (A-I, J-R, S-Z), מסכמים ומצמצמים עד ספרה אחת.</div>
   </article>
+</section>
+
+<section class="gloss">
+  <h2>משמעות המספרים</h2>
+  <p>המספרים שיצאו בחישוב שלך מסומנים.</p>
+  <div class="glist" id="gloss"></div>
 </section>
 
 <section class="tables">
@@ -118,6 +139,57 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;font-size:14px;color:v
 {
 const HE=[['א','ב','ג','ד','ה','ו','ז','ח','ט'],['י','כ','ל','מ','נ','ס','ע','פ','צ'],['ק','ר','ש','ת','','','','','']];
 const EN=[['A','B','C','D','E','F','G','H','I'],['J','K','L','M','N','O','P','Q','R'],['S','T','U','V','W','X','Y','Z','']];
+const GEN={
+1:{k:'מנהיגות ועצמאות',d:'יוזמה, אומץ, חלוציות ורצון להוביל ולפתוח דרכים חדשות.',s:'עקשנות, אגוצנטריות, קושי לבקש עזרה.'},
+2:{k:'שיתוף ורגישות',d:'דיפלומטיה, הקשבה, זוגיות, אינטואיציה ויכולת לחבר בין אנשים.',s:'תלות באחרים, חוסר החלטיות, פגיעות.'},
+3:{k:'יצירה וביטוי',d:'תקשורת, הומור, אמנות, חברותיות ושמחת חיים.',s:'פיזור, שטחיות, קושי להתמיד.'},
+4:{k:'יציבות וסדר',d:'עבודה קשה, משמעת, אמינות ובנייה סבלנית לאורך זמן.',s:'נוקשות, שמרנות, קושי עם שינויים.'},
+5:{k:'חופש ושינוי',d:'הרפתקנות, סקרנות, תנועה, גמישות וקסם אישי.',s:'חוסר מנוחה, אימפולסיביות, הגזמה.'},
+6:{k:'אהבה ואחריות',d:'משפחה, בית, טיפול באחרים, הרמוניה ויופי.',s:'שתלטנות, דאגנות, שאיפה לשלמות.'},
+7:{k:'חוכמה ורוחניות',d:'חקירה, מחשבה עמוקה, אמונה והתבוננות פנימית.',s:'הסתגרות, חשדנות, ריחוק רגשי.'},
+8:{k:'עוצמה והצלחה',d:'ניהול, שאפתנות, הגשמה חומרית, כסף והשפעה.',s:'חומרנות, שליטה, עבודה בלי הפסקה.'},
+9:{k:'נתינה וסגירת מעגל',d:'חמלה, הומניות, ראייה רחבה, סליחה ושחרור.',s:'הקרבה עצמית, קושי לשחרר את העבר.'},
+11:{k:'מאסטר - השראה',d:'אינטואיציה גבוהה, רגישות עצומה ושליחות של השראה והארה לאחרים.',s:'מתח עצבי, חרדה, קושי לקרקע את החזון.'},
+22:{k:'מאסטר - הבונה הגדול',d:'יכולת להפוך חזון גדול למציאות מעשית שמשרתת רבים.',s:'לחץ גבוה, פחד מכישלון, נטייה לשאת הכל לבד.'}};
+const MEAN={
+d:{1:'דרך החיים שלך היא ללמוד לעמוד על הרגליים, להוביל ולסמוך על עצמך.',
+2:'הייעוד שלך הוא לחבר בין אנשים, לתווך וליצור שיתופי פעולה מתוך רגישות.',
+3:'באת לבטא את עצמך - במילים, ביצירה ובשמחה - ולהעניק השראה לסובבים.',
+4:'הדרך שלך היא לבנות בסבלנות יסודות יציבים: משפחה, קריירה ומערכות.',
+5:'הייעוד שלך הוא לחוות את החיים במלואם וללמוד דרך שינוי, מסעות וחופש.',
+6:'באת לאהוב, לטפל ולשאת באחריות למשפחה ולקהילה.',
+7:'הדרך שלך היא חיפוש האמת - לימוד, חקירה והעמקה רוחנית.',
+8:'הייעוד שלך הוא להגשים בעולם החומר, להוביל ולנהל משאבים בחוכמה וביושר.',
+9:'באת לתת לעולם - בחמלה, בסליחה ובראייה אוניברסלית.',
+11:'מספר מאסטר: שליחות של השראה והארה. האינטואיציה חזקה מאוד ודורשת קרקוע ואיזון.',
+22:'מספר מאסטר: היכולת להפוך חזון גדול למציאות שמשרתת רבים, דרך עבודה מעשית ומסודרת.'},
+y:{1:'שנת התחלות חדשות - זמן לזרוע זרעים, ליזום ולפתוח פרק חדש.',
+2:'שנת סבלנות ושותפויות - להאט, לטפח קשרים ולתת לזרעים לנבוט.',
+3:'שנת ביטוי ויצירה - חברה, שמחה, יצירתיות ותקשורת.',
+4:'שנת עבודה ובנייה - סדר, משמעת והנחת יסודות.',
+5:'שנת שינויים - תנועה, נסיעות, הזדמנויות והפתעות.',
+6:'שנת בית ומשפחה - אחריות, זוגיות, טיפול והרמוניה.',
+7:'שנת התבוננות פנימית - לימוד, מנוחה והעמקה רוחנית.',
+8:'שנת קציר והישגים - קריירה, כסף, כוח וקבלת תגמול על מאמצים.',
+9:'שנת סיום וסגירת מעגל - שחרור מהישן ופינוי מקום לחדש.'},
+c:{1:'האתגר: ללמוד לעמוד על שלך ולהאמין בעצמך, בלי לפחד מדעת אחרים.',
+2:'האתגר: להתמודד עם רגישות יתר ולמצוא איזון בין הצרכים שלך לצורכי אחרים.',
+3:'האתגר: לבטא רגשות ומחשבות בחופשיות ולהתגבר על ביקורת עצמית.',
+4:'האתגר: לפתח משמעת וסבלנות, ולצד זאת לשחרר נוקשות.',
+5:'האתגר: למצוא איזון בין חופש לאחריות ולהימנע מהגזמה.',
+6:'האתגר: ללמוד לקבל ולא רק לתת, ולהשתחרר מהצורך שהכל יהיה מושלם.',
+7:'האתגר: לבטוח באמונה ובאחרים ולא להסתגר בבדידות.',
+8:'האתגר: לפתח יחס בריא לכסף ולכוח - בלי לפחד מהם ובלי להשתעבד אליהם.',
+9:'האתגר: לשחרר, לסלוח ולתת מתוך חמלה ולא מתוך הקרבה.'},
+n:{1:'שם שמשדר עצמאות, נחישות ומנהיגות.',
+2:'שם רך ומחבר, שמשדר רגישות ושיתוף.',
+3:'שם מלא חיים, שמשדר יצירתיות, חברותיות והומור.',
+4:'שם יציב ואמין, שמשדר רצינות וסדר.',
+5:'שם דינמי, שמשדר חופש, סקרנות וקסם אישי.',
+6:'שם חם ואוהב, שמשדר אכפתיות ואחריות.',
+7:'שם עמוק ומסתורי, שמשדר חוכמה ועומק.',
+8:'שם עוצמתי, שמשדר סמכות, הצלחה ושאפתנות.',
+9:'שם רחב לב, שמשדר נדיבות וחמלה.'}};
 const FINAL={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
 const VAL={};
 for(const rows of [HE,EN])rows.forEach(r=>r.forEach((c,i)=>{if(c)VAL[c]=i+1}));
@@ -172,6 +244,14 @@ function calc(){
   const used=new Set();
   nameCalc('nameHe','he',used);nameCalc('nameEn','en',used);
   drawTable('heT',HE,used);drawTable('enT',EN,used);
+  // meanings
+  const got=new Set();
+  for(const [p,cat] of [['d','d'],['y','y'],['c','c'],['he','n'],['en','n']]){
+    const n=+$(p+'N').textContent;
+    if(n&&GEN[n]){got.add(n);$(p+'M').innerHTML='<b>'+n+' - '+GEN[n].k+'</b>'+(MEAN[cat][n]||GEN[n].d);}
+    else $(p+'M').innerHTML='';
+  }
+  $('gloss').innerHTML=Object.keys(GEN).map(Number).sort((a,b)=>a-b).map(n=>'<div class="g'+(got.has(n)?' on':'')+'"><div class="num">'+n+'</div><h3>'+GEN[n].k+'</h3><p>'+GEN[n].d+'</p><p class="sh">צד מאתגר: '+GEN[n].s+'</p></div>').join('');
 }
 
 function nameCalc(input,p,used){
