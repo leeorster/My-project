@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>מחשבון נומרולוגיה</title>
-<meta name="claude:search" content="מחשבון נומרולוגיה אינטראקטיבי בעברית: מזינים תאריך לידה ושם מלא ומקבלים מספר גורל, שנה אישית, אתגר חיים וערך השם, עם כל שלבי החישוב והצמצום. טבלת הגימטרייה בעברית ובאנגלית מוצגת ומדגישה את האותיות שבשם. Numerology calculator, life path number, personal year, name value.">
+<meta name="claude:search" content="מחשבון נומרולוגיה אינטראקטיבי בעברית: מזינים תאריך לידה ושם מלא בעברית ובאנגלית ומקבלים מספר גורל, שנה אישית, אתגר חיים וערך השם, עם כל שלבי החישוב והצמצום. טבלת הגימטרייה בעברית ובאנגלית מוצגת ומדגישה את האותיות שבשם. Numerology calculator, life path number, personal year, name value.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -37,7 +37,7 @@ small{color:var(--soft);font-size:14px}
 .steps{font-size:15px;color:var(--soft);direction:ltr;text-align:right;overflow-wrap:anywhere}
 .steps b{color:var(--ink)}
 .rule{font-size:14px;color:var(--soft);border-top:1px solid var(--line);padding-top:8px;margin-top:auto}
-.name{margin-top:20px}
+.name{margin-top:20px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
 .name .res{gap:14px}
 .words{display:flex;flex-wrap:wrap;gap:14px}
 .word{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
@@ -74,9 +74,14 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;font-size:14px;color:v
     <label class="chk"><input type="checkbox" id="plus" checked> להוסיף 1 לשנה האישית לנולדים בחודשים יולי-דצמבר</label>
   </div>
   <div>
-    <label for="fullname">שם מלא (עברית או אנגלית)</label>
-    <input type="text" id="fullname" value="אורין דפני גל" autocomplete="off">
-    <small>ערכי הדוגמה לקוחים מהספר: "אורין דפני גל" = 3</small>
+    <label for="nameHe">שם מלא בעברית</label>
+    <input type="text" id="nameHe" value="אורין דפני גל" autocomplete="off" dir="rtl">
+    <small>דוגמה מהספר: "אורין דפני גל" = 3</small>
+  </div>
+  <div>
+    <label for="nameEn">שם מלא באנגלית</label>
+    <input type="text" id="nameEn" value="Orin Dafni Gal" autocomplete="off" dir="ltr">
+    <small>אפשר להשאיר ריק אם אין צורך</small>
   </div>
 </form>
 
@@ -90,10 +95,15 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;font-size:14px;color:v
 </section>
 
 <section class="name">
-  <article class="res"><h2>ערך השם</h2>
-    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="num" id="nN">-</div><div class="steps" id="nS" style="flex:1 1 220px"></div></div>
-    <div class="words" id="words"></div>
+  <article class="res"><h2>ערך השם בעברית</h2>
+    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="num" id="heN">-</div><div class="steps" id="heS" style="flex:1 1 220px"></div></div>
+    <div class="words" id="heW"></div>
     <div class="rule">כל אות מומרת למספר לפי הטבלה, מסכמים ומצמצמים עד ספרה אחת. אותיות סופיות (ך ם ן ף ץ) מקבלות את ערך האות הרגילה.</div>
+  </article>
+  <article class="res"><h2>ערך השם באנגלית</h2>
+    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="num" id="enN">-</div><div class="steps" id="enS" style="flex:1 1 220px"></div></div>
+    <div class="words" id="enW" dir="ltr"></div>
+    <div class="rule">כל אות מומרת למספר לפי הטבלה באנגלית (A-I, J-R, S-Z), מסכמים ומצמצמים עד ספרה אחת.</div>
   </article>
 </section>
 
@@ -158,11 +168,16 @@ function calc(){
     $('dB').hidden=true;
   }
 
-  // name
+  // names
   const used=new Set();
-  const words=$('fullname').value.trim().split(/\s+/).filter(Boolean);
+  nameCalc('nameHe','he',used);nameCalc('nameEn','en',used);
+  drawTable('heT',HE,used);drawTable('enT',EN,used);
+}
+
+function nameCalc(input,p,used){
+  const words=$(input).value.trim().split(/\s+/).filter(Boolean);
   let vals=[];
-  $('words').innerHTML=words.map(w=>{
+  $(p+'W').innerHTML=words.map(w=>{
     const ls=[...w].map(c=>{const k=base(c),v=VAL[k];if(v){used.add(k);vals.push(v);}return {c,v};});
     const wv=ls.filter(l=>l.v).map(l=>l.v),ws=sum(wv),wr=reduce(ws,false);
     const esc=s=>s.replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
@@ -171,9 +186,8 @@ function calc(){
   }).join('');
   if(vals.length){
     const t=sum(vals),r=reduce(t,false);
-    $('nN').textContent=r.n;$('nS').innerHTML=fmt(vals.join('+'),t,r);
-  }else{$('nN').textContent='-';$('nS').textContent='יש להזין שם';}
-  drawTable('heT',HE,used);drawTable('enT',EN,used);
+    $(p+'N').textContent=r.n;$(p+'S').innerHTML=fmt(vals.join('+'),t,r);
+  }else{$(p+'N').textContent='-';$(p+'S').textContent='יש להזין שם';}
 }
 
 if(!$('year').value)$('year').value=new Date().getFullYear();
