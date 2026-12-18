@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>מחשבון נומרולוגיה</title>
-<meta name="claude:search" content="מחשבון נומרולוגיה אינטראקטיבי בעברית: מזינים תאריך לידה ושם מלא בעברית ובאנגלית ומקבלים מספר גורל, שנה אישית, אתגר חיים וערך השם, עם הסבר משמעות לכל מספר ועם כל שלבי החישוב והצמצום. טבלת הגימטרייה בעברית ובאנגלית מוצגת ומדגישה את האותיות שבשם. Numerology calculator, life path number, personal year, name value.">
+<meta name="claude:search" content="מחשבון נומרולוגיה אינטראקטיבי בעברית: מזינים תאריך לידה ושם מלא בעברית ובאנגלית ומקבלים מספר גורל, שנה אישית, אתגר חיים וערך השם, עם הסבר משמעות לכל מספר, התאמה בין שני אנשים (זוגיות, הורה-ילד, חברות, שותפות עסקית) ועם כל שלבי החישוב והצמצום. טבלת הגימטרייה בעברית ובאנגלית מוצגת ומדגישה את האותיות שבשם. Numerology calculator, life path number, personal year, name value.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -51,6 +51,34 @@ small{color:var(--soft);font-size:14px}
 .mean:empty{display:none}
 .mean b{color:var(--acc);display:block;font-size:17px;margin-bottom:2px}
 .gloss{margin-top:28px}
+.compat{margin-top:28px;background:var(--deep);color:var(--onDeep);border-radius:16px;padding:24px 20px}
+.compat>h2{font-size:clamp(28px,4vw,40px);margin:0 0 4px}
+.compat>p{margin:0 0 16px;color:#c9d6d4}
+.compat small{color:#a9bcba}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:700;font-size:18px;margin-bottom:8px;padding:0}
+.people{display:grid;gap:16px;margin:16px 0 8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.person{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:16px;display:grid;gap:6px}
+.person label,.lbl{font-weight:600;margin:6px 0 0}
+.compat input[type=text],.compat input[type=date]{background:#fffaf2;color:#13262b;border-color:transparent}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills input{position:absolute;opacity:0;width:1px;height:1px}
+.pills label{margin:0;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;border:2px solid rgba(255,255,255,.35);cursor:pointer;font-weight:600}
+.pills input:checked+label{background:var(--acc);border-color:var(--acc);color:#fff}
+.pills input:focus-visible+label{outline:3px solid #fff;outline-offset:2px}
+.link{background:none;border:0;color:#ffd2c9;font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;justify-self:start;padding:8px 0;min-height:44px}
+#cmpOut{margin-top:18px;background:var(--card);color:var(--ink);border-radius:14px;padding:20px}
+.cHead{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.cHead>div:last-child{flex:1 1 260px}
+.cHead h3{margin:8px 0 4px;font-size:22px;font-family:"Frank Ruhl Libre",serif}
+.cHead p{margin:0;color:var(--soft)}
+.pc{display:grid;gap:16px;margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.col{border-radius:12px;padding:14px 16px;border-top:5px solid}
+.col h3{margin:0 0 6px;font-size:20px}
+.col ul{margin:0;padding-inline-start:20px;display:grid;gap:8px}
+.up{background:light-dark(#e7f2ee,#173a37);border-color:#2f8f74}
+.dn{background:var(--accSoft);border-color:var(--acc)}
+.note{font-size:14px;color:var(--soft);margin:14px 0 0}
 .gloss h2{font-size:clamp(28px,4vw,40px);margin:0 0 4px}
 .gloss>p{margin:0 0 14px;color:var(--soft)}
 .glist{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
@@ -120,6 +148,47 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;font-size:14px;color:v
     <div class="words" id="enW" dir="ltr"></div>
     <div class="rule">כל אות מומרת למספר לפי הטבלה באנגלית (A-I, J-R, S-Z), מסכמים ומצמצמים עד ספרה אחת.</div>
   </article>
+</section>
+
+<section class="compat" id="match">
+  <h2>התאמה בין שני אנשים</h2>
+  <p>מצליבים את הנתונים של שני אנשים ומקבלים את הפסגות והאתגרים של הקשר ביניהם.</p>
+  <form id="f2">
+    <fieldset class="rel">
+      <legend>סוג הקשר</legend>
+      <div class="pills">
+        <input type="radio" name="rel" id="relCouple" value="couple" checked><label for="relCouple">זוגית</label>
+        <input type="radio" name="rel" id="relParent" value="parent"><label for="relParent">הורה/ילד</label>
+        <input type="radio" name="rel" id="relFriends" value="friends"><label for="relFriends">חברות</label>
+        <input type="radio" name="rel" id="relBiz" value="business"><label for="relBiz">שותפים עסקיים</label>
+      </div>
+    </fieldset>
+    <div class="people">
+      <fieldset class="person">
+        <legend id="pAt">אדם ראשון</legend>
+        <label for="pAn">שם</label><input type="text" id="pAn" value="דני" autocomplete="off">
+        <label for="pAb">תאריך לידה</label><input type="date" id="pAb" value="1985-03-21">
+        <div class="lbl">מין</div>
+        <div class="pills">
+          <input type="radio" name="pAg" id="pAm" value="m" checked><label for="pAm">גבר</label>
+          <input type="radio" name="pAg" id="pAf" value="f"><label for="pAf">אישה</label>
+        </div>
+        <button type="button" class="link" id="copyA">מילוי מהמחשבון למעלה</button>
+      </fieldset>
+      <fieldset class="person">
+        <legend id="pBt">אדם שני</legend>
+        <label for="pBn">שם</label><input type="text" id="pBn" value="מיכל" autocomplete="off">
+        <label for="pBb">תאריך לידה</label><input type="date" id="pBb" value="1987-11-05">
+        <div class="lbl">מין</div>
+        <div class="pills">
+          <input type="radio" name="pBg" id="pBm" value="m"><label for="pBm">גבר</label>
+          <input type="radio" name="pBg" id="pBf" value="f" checked><label for="pBf">אישה</label>
+        </div>
+      </fieldset>
+    </div>
+  </form>
+  <small>השמות והתאריכים הם דוגמה - אפשר להחליף.</small>
+  <div id="cmpOut" aria-live="polite"></div>
 </section>
 
 <section class="gloss">
@@ -269,6 +338,113 @@ function nameCalc(input,p,used){
     $(p+'N').textContent=r.n;$(p+'S').innerHTML=fmt(vals.join('+'),t,r);
   }else{$(p+'N').textContent='-';$(p+'S').textContent='יש להזין שם';}
 }
+
+// ---------- compatibility ----------
+const escH=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+const TRAIT={
+1:{b:'יוזמה, הובלה, אומץ וכיוון ברור',n:'מרחב לעצמאות והערכה ליכולות',f:'נטייה להחליט לבד ולהוביל בלי להתייעץ'},
+2:{b:'רגישות, הקשבה, תמיכה ויכולת לגשר',n:'ביטחון רגשי, עדינות ותחושת שותפות',f:'רגישות לביקורת והימנעות מעימות'},
+3:{b:'שמחה, הומור, יצירתיות ותקשורת פתוחה',n:'במה לביטוי, חופש רגשי והנאה משותפת',f:'פיזור וקושי להתחייב לשגרה'},
+4:{b:'יציבות, אמינות, סדר ומחויבות',n:'ביטחון, עקביות ותוכנית ברורה',f:'נוקשות וקושי עם שינויים והפתעות'},
+5:{b:'התלהבות, גיוון, הרפתקה וגמישות',n:'חופש תנועה, חידוש וגירוי',f:'חוסר מנוחה וקושי במחויבות ארוכת טווח'},
+6:{b:'חום, אכפתיות, נאמנות ותחושת בית',n:'הערכה, הדדיות והרמוניה',f:'מעורבות יתר, דאגנות ונטייה לנהל את האחר "לטובתו"'},
+7:{b:'עומק, חוכמה, ראייה רוחנית והקשבה שקטה',n:'זמן לבד, שקט ואמון',f:'הסתגרות וקושי לשתף רגשות'},
+8:{b:'עוצמה, יכולת ביצוע, ביטחון כלכלי ומנהיגות',n:'כבוד, הכרה בהישגים ושותפות ברמה גבוהה',f:'שתלטנות ועבודה שדוחקת את הקשר הצידה'},
+9:{b:'נדיבות, חמלה, סובלנות וראייה רחבה',n:'משמעות, ערכים משותפים ותחושת שליחות',f:'ריחוק רגשי ונטייה להקרבה עצמית'},
+11:{b:'השראה, אינטואיציה חדה וחזון',n:'הבנה לרגישות הגבוהה וקרקוע עדין',f:'מתח עצבי וציפיות גבוהות מאוד'},
+22:{b:'חזון גדול יחד עם יכולת מעשית לבנות',n:'שותפות בחזון ותמיכה בעומס',f:'עומס, לחץ ודרישות גבוהות מכולם'}};
+const JOINT={
+1:{couple:['זוגיות של יוזמה והתחדשות - קשר שדוחף את שניכם קדימה ולהגשמה אישית.','מאבקי כוח על מי מוביל. חשוב לשמור על ה"ביחד" ולא רק על ה"אני".'],
+parent:['ההורה מעודד עצמאות, והילד לומד לעמוד על הרגליים מוקדם.','התנגשות רצונות ועקשנות משני הצדדים. כדאי לתת לילד להוביל בתחומים משלו.'],
+friends:['חברות שמעוררת השראה ודוחפת להעז ולנסות דברים חדשים.','תחרותיות סמויה. חשוב לפרגן ולא להשוות.'],
+business:['שותפות יזמית עם אנרגיה חלוצית - מצוינת להקמת מיזם חדש.','שני "מנכ"לים" - חובה להגדיר תחומי אחריות וסמכות ברורים.']},
+2:{couple:['זוגיות רכה ואינטימית, עם הקשבה, רומנטיקה ותמיכה הדדית.','רגישות יתר, עלבונות קטנים והימנעות מלומר את מה שמפריע.'],
+parent:['קשר רגשי קרוב מאוד, עם הבנה אינטואיטיבית של צורכי הילד.','תלות הדדית. חשוב לאפשר לילד להתנתק ולגדול.'],
+friends:['חברות נאמנה של סודות, הקשבה ותמיכה בימים קשים.','ציפיות לא מדוברות ופגיעות שנשמרות בבטן.'],
+business:['שותפות של שיתוף פעולה, דיפלומטיה ויכולת לבנות קשרים.','קושי לקבל החלטות קשות ולהציב גבולות לאחרים.']},
+3:{couple:['זוגיות שמחה, יצירתית ומלאת חיים חברתיים והומור.','שטחיות או בריחה מהתמודדות עם נושאים כבדים.'],
+parent:['בית מלא צחוק, משחק ויצירה. הילד מקבל במה לבטא את עצמו.','חוסר עקביות בגבולות ובשגרה.'],
+friends:['חברות כיפית במיוחד - בילויים, שיחות ויצירה משותפת.','הקשר עלול להישאר ברמת הבילוי בלי עומק.'],
+business:['שותפות מצוינת לשיווק, תקשורת, מדיה ותחומים יצירתיים.','פיזור ורעיונות רבים מדי בלי ביצוע. צריך סדר ומעקב.']},
+4:{couple:['זוגיות יציבה ובטוחה, עם בנייה משותפת של בית ועתיד.','שגרה שוחקת ונוקשות. חשוב להכניס הפתעות ורומנטיקה.'],
+parent:['מסגרת ברורה, גבולות ויציבות שנותנים לילד ביטחון.','נוקשות וחוקים רבים מדי שמצמצמים את הספונטניות של הילד.'],
+friends:['חברות אמינה לאורך שנים - תמיד אפשר לסמוך אחד על השני.','מעט ריגוש וחידוש. כדאי לצאת יחד מהשגרה.'],
+business:['שותפות סולידית - ניהול מסודר, תהליכים וצמיחה בטוחה.','שמרנות יתר ופספוס הזדמנויות.']},
+5:{couple:['זוגיות תוססת של הרפתקאות, נסיעות, תשוקה וחידוש.','חוסר יציבות וקושי במחויבות. צריך עוגנים משותפים.'],
+parent:['קשר חווייתי - טיולים, סקרנות ולמידה דרך התנסות.','חוסר שגרה וגבולות. הילד עלול להרגיש חוסר יציבות.'],
+friends:['חברות של חוויות, טיולים וספונטניות.','חברות "לפי מצב רוח" - חשוב להיות נוכחים גם בימים רגילים.'],
+business:['שותפות גמישה וחדשנית, מצוינת למכירות, תיירות ושינויים מהירים.','חוסר יציבות כלכלית וקפיצה בין רעיונות.']},
+6:{couple:['זוגיות של אהבה, משפחה, בית חם ומחויבות עמוקה.','דאגנות, ויתור עצמי ונטייה לנהל אחד את השני.'],
+parent:['קשר חם ומגונן מאוד, מלא אהבה ואחריות.','הגנת יתר ושליטה. הילד צריך מקום לטעות.'],
+friends:['חברות כמו משפחה - תמיד שם אחד בשביל השני.','מעורבות יתר בחיים של השני ועצות שלא התבקשו.'],
+business:['שותפות ערכית, מתאימה לתחומי שירות, טיפול, חינוך ועיצוב.','ערבוב רגש ועסקים. קשה להציב דרישות.']},
+7:{couple:['זוגיות עמוקה ורוחנית, עם שיחות משמעותיות וחיבור נשמתי.','ריחוק רגשי ושתיקות. חשוב לשתף ולא להסתגר.'],
+parent:['ההורה מעביר לילד ערכים, סקרנות ואהבה ללמידה.','פער בתקשורת הרגשית. צריך לדבר גם על רגשות ולא רק על רעיונות.'],
+friends:['חברות של שיחות עומק, הבנה שקטה ומחשבה משותפת.','מרחק ותקופות של ניתוק.'],
+business:['שותפות מקצועית ומעמיקה - מומחיות, איכות ותכנון.','יותר מדי תכנון ומעט פעולה, וקושי בשיווק עצמי.']},
+8:{couple:['זוגיות של עוצמה משותפת - הצלחה, שאפתנות ובניית שפע.','מאבקי שליטה, וכסף או קריירה שבאים על חשבון הרגש.'],
+parent:['ההורה מלמד את הילד שאפתנות, אחריות ויכולת להצליח.','ציפיות גבוהות ולחץ להישגים. חשוב לאהוב ללא תנאי.'],
+friends:['חברות שמקדמת את שניכם - קשרים, עצות ותמיכה מקצועית.','תחרות על הצלחה ומעמד.'],
+business:['שותפות עם פוטנציאל כלכלי גבוה במיוחד, ניהול חזק וצמיחה.','מאבקי כוח על שליטה וכסף. כדאי לעגן הכל בהסכמים כתובים.']},
+9:{couple:['זוגיות של חמלה, נדיבות וערכים משותפים, לעיתים עם שליחות משותפת.','קושי לשחרר את העבר וציפייה להקרבה.'],
+parent:['ההורה מלמד את הילד נתינה, סובלנות ואהבת האדם.','קושי לשחרר כשהילד מתבגר ויוצא לדרכו.'],
+friends:['חברות רחבת לב ועמוקה, עם סליחה והבנה גדולה.','נתינה לא מאוזנת - אחד נותן יותר מהשני.'],
+business:['שותפות עם מטרה וערך - חברתית, בינלאומית או אמנותית.','קושי לגבות כסף ולשים את הרווח במקום הראשון.']}};
+const HARM={
+mirror:{t:'מספר זהה - קשר של מראה',p:'הבנה עמוקה כמעט בלי מילים: אותו קצב, אותם ערכים ואותה דרך לראות את העולם.',c:'אותן חולשות מוכפלות. כשאחד נופל לצד המאתגר של המספר, השני נוטה ליפול איתו.'},
+natural:{t:'התאמה טבעית',p:'אתם מדברים באותה שפה: הקצב, הערכים והדרך לקבל החלטות דומים.',c:'הדמיון עלול לגרום לשגרה או לעיוורון משותף לאותן נקודות חולשה.'},
+comp:{t:'התאמה משלימה',p:'כל אחד מביא את מה שחסר לשני, והקשר מאפשר צמיחה לשניכם.',c:'צריך ללמוד להעריך את השוני ולא לנסות לשנות את השני.'},
+hard:{t:'התאמה מאתגרת',p:'החיכוך מייצר למידה עמוקה, וכשעובדים יחד נוצר כוח גדול.',c:'גישות שונות מאוד לחיים - נדרשים תקשורת, סבלנות וגבולות ברורים.'}};
+const GRP=n=>({1:'m',5:'m',7:'m',2:'p',4:'p',8:'p',11:'p',22:'p',3:'h',6:'h',9:'h'})[n];
+const RELN={couple:'קשר זוגי',parent:'קשר הורה-ילד',friends:'חברות',business:'שותפות עסקית'};
+function role(rel,who,g){
+  const m=g==='m';
+  if(rel==='parent')return who==='A'?(m?'האב':'האם'):(m?'הבן':'הבת');
+  return {couple:m?'בן הזוג':'בת הזוג',friends:m?'החבר':'החברה',business:m?'השותף':'השותפה'}[rel];
+}
+function person(k,rel){
+  const b=$(k+'b').value,g=document.querySelector('input[name='+k+'g]:checked')?.value||'m';
+  const nm=$(k+'n').value.trim(),r=role(rel,k==='pA'?'A':'B',g);
+  if(!b)return {ok:false,r,nm,g};
+  const [Y,M,D]=b.split('-').map(Number);
+  const d=reduce(sum([...digits(D),...digits(M),...digits(Y)]),true).n;
+  const c=reduce(sum(digits(Y)),false).n;
+  return {ok:true,r,nm,g,d,c,label:nm?escH(nm)+' ('+r+')':r};
+}
+function compat(){
+  const rel=document.querySelector('input[name=rel]:checked')?.value||'couple';
+  $('pAt').textContent=rel==='parent'?'הורה':'אדם ראשון';
+  $('pBt').textContent=rel==='parent'?'ילד/ה':'אדם שני';
+  const A=person('pA',rel),B=person('pB',rel);
+  if(!A.ok||!B.ok){$('cmpOut').innerHTML='<p class="note">יש להזין תאריך לידה לשני האנשים.</p>';return;}
+  const jt=A.d+B.d,j=reduce(jt,true),jn=j.n===11?2:j.n===22?4:j.n;
+  const h=A.d===B.d?'mirror':GRP(A.d)===GRP(B.d)?'natural':(GRP(A.d)==='h'||GRP(B.d)==='h')?'comp':'hard';
+  const v=(g,m,f)=>g==='m'?m:f;
+  const peaks=[JOINT[jn][rel][0],HARM[h].p,
+    '<b>'+A.label+'</b> '+v(A.g,'מביא','מביאה')+' לקשר: '+TRAIT[A.d].b+'.',
+    '<b>'+B.label+'</b> '+v(B.g,'מביא','מביאה')+' לקשר: '+TRAIT[B.d].b+'.'];
+  const chal=[JOINT[jn][rel][1],HARM[h].c,
+    '<b>'+A.label+'</b> - '+TRAIT[A.d].f+'. '+v(A.g,'צריך','צריכה')+' '+TRAIT[A.d].n+'.',
+    '<b>'+B.label+'</b> - '+TRAIT[B.d].f+'. '+v(B.g,'צריך','צריכה')+' '+TRAIT[B.d].n+'.'];
+  if(A.c===B.c)chal.push('לשניכם אותו מספר אתגר חיים ('+A.c+'): אתם מתמודדים עם נושא דומה - '+MEAN.c[A.c].replace('האתגר: ','')+' יחד אפשר לחזק זה את זה.');
+  if(j.n===11||j.n===22)peaks.unshift('מספר הקשר הוא מספר מאסטר ('+j.n+'): לקשר יש פוטנציאל '+(j.n===11?'רוחני ומעורר השראה':'מעשי לבנות משהו גדול')+' מעבר לרגיל.');
+  const li=a=>a.map(x=>'<li>'+x+'</li>').join('');
+  $('cmpOut').innerHTML=
+   '<div class="cHead"><div><div class="num">'+j.n+'</div><div class="steps">'+A.d+' + '+B.d+' = '+jt+(j.chain.length>1?' → '+j.chain.slice(1).join(' → '):'')+'</div></div>'+
+   '<div><span class="badge">'+HARM[h].t+'</span><h3>מספר הקשר: '+GEN[j.n].k+'</h3><p>'+RELN[rel]+' בין '+A.label+' (מספר גורל '+A.d+') ל'+B.label+' (מספר גורל '+B.d+').</p></div></div>'+
+   '<div class="pc"><div class="col up"><h3>פסגות הקשר</h3><ul>'+li(peaks)+'</ul></div><div class="col dn"><h3>אתגרי הקשר</h3><ul>'+li(chal)+'</ul></div></div>'+
+   '<p class="note">איך זה מחושב: מספר הקשר הוא סכום מספרי הגורל של שניכם, מצומצם (11 ו-22 נשמרים). סוג ההתאמה נקבע לפי קבוצות המספרים: 1-5-7 (מחשבה), 2-4-8 (מעשה), 3-6-9 (רגש).</p>';
+}
+$('f2').addEventListener('submit',e=>e.preventDefault());
+$('f2').addEventListener('input',compat);
+$('f2').addEventListener('change',compat);
+$('copyA').addEventListener('click',()=>{
+  $('pAb').value=$('birth').value;
+  const first=$('nameHe').value.trim().split(/\s+/)[0];if(first)$('pAn').value=first;
+  for(const id of['pAb','pAn'])$(id).dispatchEvent(new Event('input',{bubbles:true}));
+});
+compat();
+window.claude?.hot?.ready?.(()=>setTimeout(compat,0));
 
 if(!$('year').value)$('year').value=new Date().getFullYear();
 $('f').addEventListener('submit',e=>e.preventDefault());
