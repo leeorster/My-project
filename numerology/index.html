@@ -10,7 +10,7 @@
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f4efe6,#0d2328);--ink:light-dark(#13262b,#efe8dc);--soft:light-dark(#5b6b6e,#9fb3b4);
---deep:light-dark(#12343b,#081a1e);--onDeep:#f4efe6;--card:light-dark(#fffaf2,#132f35);--line:light-dark(#dcd3c4,#24474e);
+--deep:light-dark(#1d5c68,#14454f);--onDeep:#f4efe6;--card:light-dark(#fffaf2,#132f35);--line:light-dark(#dcd3c4,#24474e);
 --acc:light-dark(#d8452f,#ff7a63);--accSoft:light-dark(#fde3dc,#4a2620)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -67,6 +67,14 @@ legend{font-weight:700;font-size:18px;margin-bottom:8px;padding:0}
 .pills input:checked+label{background:var(--acc);border-color:var(--acc);color:#fff}
 .pills input:focus-visible+label{outline:3px solid #fff;outline-offset:2px}
 .link{background:none;border:0;color:#ffd2c9;font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;justify-self:start;padding:8px 0;min-height:44px}
+#parWrap{margin-top:12px}
+#parWrap[hidden]{display:none}
+.py{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-top:10px}
+.pyc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center}
+.pyc .num{font-size:48px;grid-row:span 2}
+.pyc p{margin:0;font-size:15px}
+.sync{margin-top:12px;background:var(--bg);border-radius:12px;padding:12px 14px}
+.pyBox h3{margin:22px 0 0;font-size:22px;font-family:"Frank Ruhl Libre",serif}
 #cmpOut{margin-top:18px;background:var(--card);color:var(--ink);border-radius:14px;padding:20px}
 .cHead{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
 .cHead>div:last-child{flex:1 1 260px}
@@ -76,7 +84,7 @@ legend{font-weight:700;font-size:18px;margin-bottom:8px;padding:0}
 .col{border-radius:12px;padding:14px 16px;border-top:5px solid}
 .col h3{margin:0 0 6px;font-size:20px}
 .col ul{margin:0;padding-inline-start:20px;display:grid;gap:8px}
-.up{background:light-dark(#e7f2ee,#173a37);border-color:#2f8f74}
+.up{background:light-dark(#e6f8ef,#2b6a58);border-color:#4cc896}
 .dn{background:var(--accSoft);border-color:var(--acc)}
 .note{font-size:14px;color:var(--soft);margin:14px 0 0}
 .gloss h2{font-size:clamp(28px,4vw,40px);margin:0 0 4px}
@@ -161,6 +169,13 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;font-size:14px;color:v
         <input type="radio" name="rel" id="relParent" value="parent"><label for="relParent">הורה/ילד</label>
         <input type="radio" name="rel" id="relFriends" value="friends"><label for="relFriends">חברות</label>
         <input type="radio" name="rel" id="relBiz" value="business"><label for="relBiz">שותפים עסקיים</label>
+      </div>
+      <div id="parWrap" hidden>
+        <div class="lbl">מי ההורה?</div>
+        <div class="pills">
+          <input type="radio" name="par" id="parA" value="A" checked><label for="parA" id="parAl">אדם ראשון</label>
+          <input type="radio" name="par" id="parB" value="B"><label for="parB" id="parBl">אדם שני</label>
+        </div>
       </div>
     </fieldset>
     <div class="people">
@@ -397,9 +412,18 @@ comp:{t:'התאמה משלימה',p:'כל אחד מביא את מה שחסר ל�
 hard:{t:'התאמה מאתגרת',p:'החיכוך מייצר למידה עמוקה, וכשעובדים יחד נוצר כוח גדול.',c:'גישות שונות מאוד לחיים - נדרשים תקשורת, סבלנות וגבולות ברורים.'}};
 const GRP=n=>({1:'m',5:'m',7:'m',2:'p',4:'p',8:'p',11:'p',22:'p',3:'h',6:'h',9:'h'})[n];
 const RELN={couple:'קשר זוגי',parent:'קשר הורה-ילד',friends:'חברות',business:'שותפות עסקית'};
+const parentKey=()=>document.querySelector('input[name=par]:checked')?.value||'A';
+const YNEED={1:'עידוד ליוזמות חדשות ומרחב לנסות',2:'סבלנות, הקשבה וקרבה',3:'במה לביטוי, משחק ושמחה',4:'סדר, עקביות ותמיכה מעשית',5:'חופש, גמישות ופתיחות לשינויים',6:'חום, נוכחות ותחושת בית',7:'שקט, מרחב פרטי ושיחות עומק',8:'הכרה בהישגים ועזרה בהגשמת יעדים',9:'הבנה, סבלנות לסיומים ועזרה בשחרור'};
+const OUTW=new Set([1,3,4,5,8]);
+function pyear(D,M){
+  const yr=parseInt($('year').value,10);if(!yr)return null;
+  let n=reduce(sum([...digits(D),...digits(M),...digits(yr)]),false).n;
+  if($('plus').checked&&M>=7)n=reduce(n+1,false).n;
+  return n;
+}
 function role(rel,who,g){
   const m=g==='m';
-  if(rel==='parent')return who==='A'?(m?'האב':'האם'):(m?'הבן':'הבת');
+  if(rel==='parent')return who===parentKey()?(m?'האב':'האם'):(m?'הבן':'הבת');
   return {couple:m?'בן הזוג':'בת הזוג',friends:m?'החבר':'החברה',business:m?'השותף':'השותפה'}[rel];
 }
 function person(k,rel){
@@ -409,14 +433,19 @@ function person(k,rel){
   const [Y,M,D]=b.split('-').map(Number);
   const d=reduce(sum([...digits(D),...digits(M),...digits(Y)]),true).n;
   const c=reduce(sum(digits(Y)),false).n;
-  return {ok:true,r,nm,g,d,c,label:nm?escH(nm)+' ('+r+')':r};
+  return {ok:true,r,nm,g,d,c,y:pyear(D,M),label:nm?escH(nm)+' ('+r+')':r};
 }
 function compat(){
   const rel=document.querySelector('input[name=rel]:checked')?.value||'couple';
-  $('pAt').textContent=rel==='parent'?'הורה':'אדם ראשון';
-  $('pBt').textContent=rel==='parent'?'ילד/ה':'אדם שני';
+  const pk=parentKey(),isP=rel==='parent';
+  $('parWrap').hidden=!isP;
+  $('parAl').textContent=$('pAn').value.trim()||'אדם ראשון';
+  $('parBl').textContent=$('pBn').value.trim()||'אדם שני';
+  $('pAt').textContent=isP?(pk==='A'?'הורה':'ילד/ה'):'אדם ראשון';
+  $('pBt').textContent=isP?(pk==='B'?'הורה':'ילד/ה'):'אדם שני';
   const A=person('pA',rel),B=person('pB',rel);
   if(!A.ok||!B.ok){$('cmpOut').innerHTML='<p class="note">יש להזין תאריך לידה לשני האנשים.</p>';return;}
+  const [X,Y]=isP&&pk==='B'?[B,A]:[A,B];
   const jt=A.d+B.d,j=reduce(jt,true),jn=j.n===11?2:j.n===22?4:j.n;
   const h=A.d===B.d?'mirror':GRP(A.d)===GRP(B.d)?'natural':(GRP(A.d)==='h'||GRP(B.d)==='h')?'comp':'hard';
   const v=(g,m,f)=>g==='m'?m:f;
@@ -431,10 +460,28 @@ function compat(){
   const li=a=>a.map(x=>'<li>'+x+'</li>').join('');
   $('cmpOut').innerHTML=
    '<div class="cHead"><div><div class="num">'+j.n+'</div><div class="steps">'+A.d+' + '+B.d+' = '+jt+(j.chain.length>1?' → '+j.chain.slice(1).join(' → '):'')+'</div></div>'+
-   '<div><span class="badge">'+HARM[h].t+'</span><h3>מספר הקשר: '+GEN[j.n].k+'</h3><p>'+RELN[rel]+' בין '+A.label+' (מספר גורל '+A.d+') ל'+B.label+' (מספר גורל '+B.d+').</p></div></div>'+
+   '<div><span class="badge">'+HARM[h].t+'</span><h3>מספר הקשר: '+GEN[j.n].k+'</h3><p>'+RELN[rel]+' בין '+X.label+' (מספר גורל '+X.d+') ל'+Y.label+' (מספר גורל '+Y.d+').</p></div></div>'+
    '<div class="pc"><div class="col up"><h3>פסגות הקשר</h3><ul>'+li(peaks)+'</ul></div><div class="col dn"><h3>אתגרי הקשר</h3><ul>'+li(chal)+'</ul></div></div>'+
+   yearsHTML(A,B,rel,v)+
    '<p class="note">איך זה מחושב: מספר הקשר הוא סכום מספרי הגורל של שניכם, מצומצם (11 ו-22 נשמרים). סוג ההתאמה נקבע לפי קבוצות המספרים: 1-5-7 (מחשבה), 2-4-8 (מעשה), 3-6-9 (רגש).</p>';
 }
+function yearsHTML(A,B,rel,v){
+  const yr=$('year').value;
+  if(!A.y||!B.y)return '<div class="pyBox"><h3>שנה אישית</h3><p class="note">יש להזין שנה נוכחית למעלה.</p></div>';
+  const card=P=>'<div class="pyc"><div class="num">'+P.y+'</div><p><b>'+P.label+'</b> - '+GEN[P.y].k+'</p><p>'+MEAN.y[P.y]+' '+v(P.g,'צריך','צריכה')+' השנה: '+YNEED[P.y]+'.</p></div>';
+  let sync;
+  if(A.y===B.y)sync='שניכם באותה שנה אישית ('+A.y+') - אתם עוברים תהליך דומה, וקל לכם להבין זה את זה השנה.';
+  else if(OUTW.has(A.y)&&OUTW.has(B.y))sync='שניכם בשנה של תנועה ועשייה - שנה טובה ליוזמות ולפעילות משותפת. שימו לב לא לדהור כל אחד לכיוון אחר.';
+  else if(!OUTW.has(A.y)&&!OUTW.has(B.y))sync='שניכם בשנה שקטה ופנימית - זמן טוב להעמקה, למנוחה ולחיזוק הקשר מבפנים.';
+  else{const [a,q]=OUTW.has(A.y)?[A,B]:[B,A];
+    sync='<b>'+a.label+'</b> '+v(a.g,'נמצא','נמצאת')+' בשנה של תנופה, ו<b>'+q.label+'</b> בשנה של האטה. חשוב לכבד את הקצב של השני: אחד דוחף קדימה, והשני צריך זמן ושקט.';}
+  if(rel==='parent'){
+    const [P,C]=parentKey()==='A'?[A,B]:[B,A];
+    sync+='<br><br><b>בהקשר הורה-ילד:</b> '+P.label+' '+v(P.g,'נמצא','נמצאת')+' בשנת '+GEN[P.y].k+', וזה הלך הרוח שנכנס הביתה. '+C.label+' '+v(C.g,'צריך','צריכה')+' השנה בעיקר '+YNEED[C.y]+' - כדאי לבדוק שהשנה של ההורה לא דוחקת את הצורך הזה.';
+  }
+  return '<div class="pyBox"><h3>השנה האישית של שניכם ב-'+escH(yr)+'</h3><div class="py">'+card(A)+card(B)+'</div><div class="sync">'+sync+'</div></div>';
+}
+$('f').addEventListener('input',compat);$('f').addEventListener('change',compat);
 $('f2').addEventListener('submit',e=>e.preventDefault());
 $('f2').addEventListener('input',compat);
 $('f2').addEventListener('change',compat);
