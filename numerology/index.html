@@ -42,6 +42,24 @@ small{color:var(--soft);font-size:14px}
 .map{margin-top:28px}
 .map h2{font-size:clamp(28px,4vw,40px);margin:0 0 4px}
 .map>p{margin:0 0 14px;color:var(--soft)}
+.chat{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.chat[hidden]{display:none}
+.chat h2{font-size:clamp(28px,4vw,40px);margin:0 0 4px}
+.chat>p{margin:0 0 14px;color:var(--soft)}
+#msgs{display:grid;gap:10px;max-height:520px;overflow:auto;padding:2px}
+#msgs:empty{display:none}
+.msg{border-radius:12px;padding:10px 14px;white-space:pre-wrap;line-height:1.55;max-width:85%}
+.msg.u{background:var(--deep);color:var(--onDeep);justify-self:start}
+.msg.a{background:var(--bg);border:1px solid var(--line);justify-self:end}
+.msg.err{background:var(--accSoft);color:var(--acc)}
+.sugg[hidden]{display:none}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.sugg button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.ask{display:flex;gap:8px;margin-top:12px}
+.ask textarea{flex:1;font:inherit;font-size:17px;padding:10px 12px;min-height:48px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.ask textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.ask button{font:inherit;font-weight:700;min-height:48px;padding:0 20px;border:0;border-radius:10px;background:var(--acc);color:#fff;cursor:pointer}
+.ask button:disabled{opacity:.6;cursor:default}
 .tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:4px;border-top:5px solid var(--fc)}
 .tile .num{font-size:48px}
@@ -135,7 +153,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;font-size:14px;color:v
 <form class="panel" id="f">
   <div>
     <label for="birth">תאריך לידה</label>
-    <input type="date" id="birth" value="1988-08-14">
+    <input type="date" id="birth" value="1988-09-14">
   </div>
   <div>
     <label for="year">שנה נוכחית (לשנה אישית)</label>
@@ -144,12 +162,12 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;font-size:14px;color:v
   </div>
   <div>
     <label for="nameHe">שם מלא בעברית</label>
-    <input type="text" id="nameHe" value="אורין דפני גל" autocomplete="off" dir="rtl">
+    <input type="text" id="nameHe" value="ליאור גושן" autocomplete="off" dir="rtl">
     <small>כפי שהוא כתוב בתעודת הזהות. המילה הראשונה נחשבת לשם הפרטי.</small>
   </div>
   <div>
     <label for="nameEn">שם מלא באנגלית</label>
-    <input type="text" id="nameEn" value="Orin Dafni Gal" autocomplete="off" dir="ltr">
+    <input type="text" id="nameEn" value="Leeor Goshen" autocomplete="off" dir="ltr">
     <small>אפשר להשאיר ריק אם אין צורך</small>
   </div>
 </form>
@@ -188,6 +206,23 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;font-size:14px;color:v
   <div id="map"></div>
 </section>
 
+<section class="chat" id="chat" hidden>
+  <h2>שאלות על המספרים</h2>
+  <p>אפשר לשאול כל שאלה על התוצאות שלמעלה. Claude מקבל את כל הנתונים שבדף ועונה לפי ההסברים מהספר.</p>
+  <div id="msgs" aria-live="polite"></div>
+  <div class="sugg" id="sugg">
+    <button type="button">מה המשמעות של השנה האישית שלי?</button>
+    <button type="button">איך השם שלי עוזר למספר הגורל?</button>
+    <button type="button">על מה כדאי לי לעבוד השנה?</button>
+    <button type="button">מה אומרת ההתאמה בין שני האנשים?</button>
+  </div>
+  <form class="ask" id="askF">
+    <label for="q" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">שאלה</label>
+    <textarea id="q" rows="2" placeholder="כתוב שאלה..."></textarea>
+    <button type="submit" id="send">שליחה</button>
+  </form>
+</section>
+
 <section class="compat" id="match">
   <h2>התאמה בין שני אנשים</h2>
   <p>מצליבים את הנתונים של שני אנשים ומקבלים את הפסגות והאתגרים של הקשר ביניהם.</p>
@@ -211,8 +246,8 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;font-size:14px;color:v
     <div class="people">
       <fieldset class="person">
         <legend id="pAt">אדם ראשון</legend>
-        <label for="pAn">שם</label><input type="text" id="pAn" value="דני" autocomplete="off">
-        <label for="pAb">תאריך לידה</label><input type="date" id="pAb" value="1985-03-21">
+        <label for="pAn">שם</label><input type="text" id="pAn" value="ליאור" autocomplete="off">
+        <label for="pAb">תאריך לידה</label><input type="date" id="pAb" value="1988-09-14">
         <div class="lbl">מין</div>
         <div class="pills">
           <input type="radio" name="pAg" id="pAm" value="m" checked><label for="pAm">גבר</label>
@@ -622,6 +657,51 @@ $('f').addEventListener('submit',e=>e.preventDefault());
 $('f').addEventListener('input',calc);
 $('f').addEventListener('change',calc);
 calc();
+
+// ---------- chat ----------
+(async()=>{
+  const sample=await window.claude?.use?.('sample');
+  if(!sample)return;
+  $('chat').hidden=false;
+  const hist=[];let busy=false,ctl=null;
+  const T=id=>$(id).innerText.replace(/\n{3,}/g,'\n\n').trim();
+  const context=()=>[
+    'תאריך לידה: '+$('birth').value+'. שנה נוכחית: '+$('year').value+'. שם בעברית: '+$('nameHe').value+'. שם באנגלית: '+$('nameEn').value+'.',
+    'מספר גורל: '+T('dN')+' ('+T('dS')+')\n'+T('dM'),
+    'יום לידה: '+T('bN')+'\n'+T('bM'),
+    'שנה אישית: '+T('yN')+'\n'+T('yM')+'\n'+T('yH'),
+    'אתגר חיים: '+T('cN')+'\n'+T('cM'),
+    'שם בעברית: מלא '+T('heN')+', פרטי '+T('hpN')+'\n'+T('heM'),
+    'שם באנגלית: מלא '+T('enN')+', פרטי '+T('epN')+'\n'+T('enM'),
+    'המפה ומשפחות המספרים:\n'+T('map'),
+    'התאמה בין שני אנשים (סוג הקשר: '+(document.querySelector('input[name=rel]:checked+label')?.innerText||'')+'):\n'+T('cmpOut'),
+    'אופי המספרים לפי הספר:\n'+Object.keys(GEN).map(n=>n+': '+GEN[n].k+'. '+GEN[n].d+' צד מאתגר: '+GEN[n].s).join('\n')
+  ].join('\n\n');
+  const SYS='אתה עוזר נומרולוגיה בתוך מחשבון נומרולוגיה. ענה בעברית, בגוף שני, בקצרה ובאופן מעשי. השתמש רק במקף רגיל (-), אף פעם לא במקף ארוך. בלי כותרות Markdown ובלי כוכביות; אפשר רשימה קצרה עם מקפים. '+
+    'התבסס על הנתונים וההסברים שלמטה. הם תקציר של ספר הנומרולוגיה של אורין דפני גל. אם התשובה לא נמצאת בהם, אמור שזו פרשנות כללית ולא מהספר. ההסברים על ההתאמה בין שני אנשים אינם מהספר. '+
+    'אל תציג נומרולוגיה כעובדה מדעית, ואל תיתן עצות רפואיות, משפטיות או כלכליות מחייבות.\n\nהנתונים מהמחשבון:\n';
+  const add=(cls,txt)=>{const d=document.createElement('div');d.className='msg '+cls;d.textContent=txt;$('msgs').appendChild(d);$('msgs').scrollTop=$('msgs').scrollHeight;return d;};
+  async function ask(q){
+    q=q.trim();if(!q||busy)return;
+    busy=true;$('send').disabled=true;$('q').value='';$('sugg').hidden=true;
+    add('u',q);hist.push({role:'user',content:q});
+    const out=add('a','חושב...');
+    const msgs=hist.map((m,i)=>i===0?{role:'user',content:SYS+context()+'\n\nהשאלה:\n'+m.content}:m);
+    if(msgs.length>1)msgs[msgs.length-1]={role:'user',content:'(נתונים עדכניים מהמחשבון:\n'+context()+')\n\nהשאלה:\n'+q};
+    ctl=new AbortController();
+    try{
+      const r=await sample(msgs,{modelTier:'default',cache:false,signal:ctl.signal,onText:({text})=>{out.textContent=text;$('msgs').scrollTop=$('msgs').scrollHeight;}});
+      out.textContent=r.text;hist.push({role:'assistant',content:r.text});
+    }catch(e){
+      hist.pop();
+      if(e?.code==='not_granted'){$('chat').hidden=true;}
+      else{out.className='msg a err';out.textContent=e?.code==='rate_limited'?'יותר מדי שאלות ברגע זה. נסה שוב בעוד כמה דקות.':'לא הצלחתי לענות. נסה שוב.';}
+    }finally{busy=false;$('send').disabled=false;}
+  }
+  $('askF').addEventListener('submit',e=>{e.preventDefault();ask($('q').value);});
+  $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask($('q').value);}});
+  $('sugg').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')ask(e.target.textContent);});
+})();
 window.claude?.hot?.ready?.(()=>setTimeout(calc,0));
 }
 </script>
