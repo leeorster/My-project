@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מחשבון נומרולוגיה</title>
+<meta name="claude:search" content="מחשבון נומרולוגיה אינטראקטיבי בעברית: מזינים תאריך לידה ושם מלא ומקבלים מספר גורל, שנה אישית, אתגר חיים וערך השם, עם כל שלבי החישוב והצמצום. טבלת הגימטרייה בעברית ובאנגלית מוצגת ומדגישה את האותיות שבשם. Numerology calculator, life path number, personal year, name value.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4efe6,#0d2328);--ink:light-dark(#13262b,#efe8dc);--soft:light-dark(#5b6b6e,#9fb3b4);
+--deep:light-dark(#12343b,#081a1e);--onDeep:#f4efe6;--card:light-dark(#fffaf2,#132f35);--line:light-dark(#dcd3c4,#24474e);
+--acc:light-dark(#d8452f,#ff7a63);--accSoft:light-dark(#fde3dc,#4a2620)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,Arial,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Frank Ruhl Libre",Georgia,serif;line-height:1.05}
+header{background:var(--deep);color:var(--onDeep);padding:28px 16px 90px}
+header div,main{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,6vw,52px);margin:0 0 8px;font-weight:700}
+header p{margin:0;max-width:60ch;color:#c9d6d4}
+main{padding:0 16px 48px;margin-top:-64px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+label{display:block;font-weight:600;margin-bottom:6px}
+input[type=text],input[type=date],input[type=number]{width:100%;font:inherit;font-size:18px;padding:10px 12px;min-height:48px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus-visible{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--acc)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;color:var(--soft);margin-top:8px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--acc);flex:none;margin:0}
+small{color:var(--soft);font-size:14px}
+.results{display:grid;gap:16px;margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.res{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.res h2{font-size:24px;margin:0}
+.num{font-size:84px;font-weight:700;color:var(--acc)}
+.badge[hidden]{display:none}
+.badge{display:inline-block;background:var(--accSoft);color:var(--acc);font-weight:700;font-size:14px;border-radius:99px;padding:2px 12px;align-self:flex-start}
+.steps{font-size:15px;color:var(--soft);direction:ltr;text-align:right;overflow-wrap:anywhere}
+.steps b{color:var(--ink)}
+.rule{font-size:14px;color:var(--soft);border-top:1px solid var(--line);padding-top:8px;margin-top:auto}
+.name{margin-top:20px}
+.name .res{gap:14px}
+.words{display:flex;flex-wrap:wrap;gap:14px}
+.word{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.letters{display:flex;flex-wrap:wrap;gap:4px}
+.lt{display:grid;text-align:center;width:34px}
+.lt span:first-child{font-size:22px;font-weight:700}
+.lt span:last-child{font-size:14px;color:var(--acc);font-weight:700}
+.lt.skip span:last-child{color:var(--soft)}
+.wsum{font-size:14px;color:var(--soft);margin-top:6px}
+.tables{display:grid;gap:16px;margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:center}
+th,td{border:1px solid var(--line);padding:8px 2px;font-size:18px}
+th{background:var(--deep);color:var(--onDeep);font-family:"Frank Ruhl Libre",serif}
+td.on{background:var(--acc);color:#fff;font-weight:700}
+.en td{font-family:Assistant,sans-serif}
+footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;font-size:14px;color:var(--soft)}
+@media(prefers-reduced-motion:no-preference){.num{transition:color .2s}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>מחשבון נומרולוגיה</h1>
+<p>מספר גורל, שנה אישית, אתגר חיים וערך השם - עם כל שלבי החישוב, לפי טבלת הגימטרייה.</p>
+</div></header>
+<main>
+<form class="panel" id="f">
+  <div>
+    <label for="birth">תאריך לידה</label>
+    <input type="date" id="birth" value="1988-08-14">
+  </div>
+  <div>
+    <label for="year">שנה נוכחית (לשנה אישית)</label>
+    <input type="number" id="year" min="1900" max="2200" inputmode="numeric">
+    <label class="chk"><input type="checkbox" id="plus" checked> להוסיף 1 לשנה האישית לנולדים בחודשים יולי-דצמבר</label>
+  </div>
+  <div>
+    <label for="fullname">שם מלא (עברית או אנגלית)</label>
+    <input type="text" id="fullname" value="אורין דפני גל" autocomplete="off">
+    <small>ערכי הדוגמה לקוחים מהספר: "אורין דפני גל" = 3</small>
+  </div>
+</form>
+
+<section class="results" aria-live="polite">
+  <article class="res"><h2>מספר גורל</h2><div class="num" id="dN">-</div><span class="badge" id="dB" hidden>מספר מאסטר</span><div class="steps" id="dS"></div>
+    <div class="rule">סכום כל ספרות תאריך הלידה, מצמצמים לספרה אחת. 11 ו-22 לא מצמצמים.</div></article>
+  <article class="res"><h2>שנה אישית</h2><div class="num" id="yN">-</div><div class="steps" id="yS"></div>
+    <div class="rule">יום לידה + חודש לידה + השנה הנוכחית, מצמצמים עד ספרה אחת (גם 11 ו-22). נולדי יולי-דצמבר: מוסיפים 1.</div></article>
+  <article class="res"><h2>אתגר חיים</h2><div class="num" id="cN">-</div><div class="steps" id="cS"></div>
+    <div class="rule">סכום ספרות שנת הלידה, מצמצמים עד ספרה אחת. לדוגמה 1988 = 1+9+8+8 = 17 = 8.</div></article>
+</section>
+
+<section class="name">
+  <article class="res"><h2>ערך השם</h2>
+    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="num" id="nN">-</div><div class="steps" id="nS" style="flex:1 1 220px"></div></div>
+    <div class="words" id="words"></div>
+    <div class="rule">כל אות מומרת למספר לפי הטבלה, מסכמים ומצמצמים עד ספרה אחת. אותיות סופיות (ך ם ן ף ץ) מקבלות את ערך האות הרגילה.</div>
+  </article>
+</section>
+
+<section class="tables">
+  <article class="res"><h2>גימטרייה בעברית</h2><table id="heT"></table></article>
+  <article class="res"><h2>גימטרייה באנגלית</h2><table id="enT" class="en"></table></article>
+</section>
+</main>
+<footer>החישובים מתבצעים בדפדפן בלבד. הטבלה מבוססת על הטבלה שבספר.</footer>
+
+<script>
+{
+const HE=[['א','ב','ג','ד','ה','ו','ז','ח','ט'],['י','כ','ל','מ','נ','ס','ע','פ','צ'],['ק','ר','ש','ת','','','','','']];
+const EN=[['A','B','C','D','E','F','G','H','I'],['J','K','L','M','N','O','P','Q','R'],['S','T','U','V','W','X','Y','Z','']];
+const FINAL={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
+const VAL={};
+for(const rows of [HE,EN])rows.forEach(r=>r.forEach((c,i)=>{if(c)VAL[c]=i+1}));
+const $=i=>document.getElementById(i);
+const base=c=>FINAL[c]||c.toUpperCase();
+const digits=s=>String(s).replace(/\D/g,'').split('').map(Number);
+const sum=a=>a.reduce((x,y)=>x+y,0);
+
+// reduce n to one digit; keepMaster keeps 11/22 wherever they appear
+function reduce(n,keepMaster){
+  const chain=[n];
+  while(n>9&&!(keepMaster&&(n===11||n===22))){
+    const d=digits(n);n=sum(d);chain.push(d.join('+')+' = '+n);
+  }
+  return {n,chain};
+}
+const fmt=(parts,total,red)=>'<b>'+parts+'</b> = '+total+(red.chain.length>1?' → '+red.chain.slice(1).join(' → '):'');
+
+function drawTable(id,rows,used){
+  $(id).innerHTML='<thead><tr>'+[1,2,3,4,5,6,7,8,9].map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map(r=>'<tr>'+r.map(c=>'<td class="'+(c&&used.has(c)?'on':'')+'">'+c+'</td>').join('')+'</tr>').join('')+'</tbody>';
+}
+
+function calc(){
+  const b=$('birth').value, yr=parseInt($('year').value,10);
+  const [Y,M,D]=b?b.split('-').map(Number):[];
+  if(b&&Y){
+    // destiny
+    const all=[...digits(D),...digits(M),...digits(Y)];
+    const t=sum(all),r=reduce(t,true);
+    $('dN').textContent=r.n;$('dB').hidden=!(r.n===11||r.n===22);
+    $('dS').innerHTML=fmt(all.join('+'),t,r);
+    // challenge
+    const yd=digits(Y),ct=sum(yd),cr=reduce(ct,false);
+    $('cN').textContent=cr.n;$('cS').innerHTML=fmt(yd.join('+'),ct,cr);
+    // personal year
+    if(yr){
+      const pd=[...digits(D),...digits(M),...digits(yr)],pt=sum(pd),pr=reduce(pt,false);
+      let out=pr.n,txt=fmt(D+' + '+M+' + '+yr+' → '+pd.join('+'),pt,pr);
+      if($('plus').checked&&M>=7){
+        const p=reduce(pr.n+1,false);out=p.n;
+        txt+='<div dir="rtl">נולד/ה בחודש '+M+': מוסיפים 1</div>'+pr.n+' + 1 = '+(pr.n+1)+(p.chain.length>1?' → '+p.chain.slice(1).join(' → '):'');
+      }
+      $('yN').textContent=out;$('yS').innerHTML=txt;
+    }else{$('yN').textContent='-';$('yS').textContent='יש להזין שנה';}
+  }else{
+    for(const k of['d','y','c']){$(k+'N').textContent='-';$(k+'S').textContent='יש להזין תאריך לידה';}
+    $('dB').hidden=true;
+  }
+
+  // name
+  const used=new Set();
+  const words=$('fullname').value.trim().split(/\s+/).filter(Boolean);
+  let vals=[];
+  $('words').innerHTML=words.map(w=>{
+    const ls=[...w].map(c=>{const k=base(c),v=VAL[k];if(v){used.add(k);vals.push(v);}return {c,v};});
+    const wv=ls.filter(l=>l.v).map(l=>l.v),ws=sum(wv),wr=reduce(ws,false);
+    const esc=s=>s.replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+    return '<div class="word"><div class="letters" dir="'+(/[a-z]/i.test(w)?'ltr':'rtl')+'">'+ls.map(l=>'<div class="lt'+(l.v?'':' skip')+'"><span>'+esc(l.c)+'</span><span>'+(l.v||'·')+'</span></div>').join('')+
+      '</div><div class="wsum" dir="ltr">'+(wv.length?ws+(wr.chain.length>1?' → '+wr.n:''):'-')+'</div></div>';
+  }).join('');
+  if(vals.length){
+    const t=sum(vals),r=reduce(t,false);
+    $('nN').textContent=r.n;$('nS').innerHTML=fmt(vals.join('+'),t,r);
+  }else{$('nN').textContent='-';$('nS').textContent='יש להזין שם';}
+  drawTable('heT',HE,used);drawTable('enT',EN,used);
+}
+
+if(!$('year').value)$('year').value=new Date().getFullYear();
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('f').addEventListener('input',calc);
+$('f').addEventListener('change',calc);
+calc();
+window.claude?.hot?.ready?.(()=>setTimeout(calc,0));
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
