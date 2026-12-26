@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>המאמן שלי</title>
+<meta name="claude:search" content="Hebrew home-gym workout coach for chest, back, shoulders and arms, four days a week. A 3D figure demonstrates each exercise with the working muscles in red, and the person can turn it, start a guided set with rep counting, log weights and reps, and get a rest timer and plate calculator. Stone-grey page with black and red, like gym plates. Also: workout tracker, personal trainer app, exercise guide.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--stone:light-dark(#d6cfc4,#2f2b27);--bg:light-dark(#f4f1ec,#191715);--card:light-dark(#fff,#242120);--ink:light-dark(#1b1918,#f3eee7);--mut:light-dark(#5e5750,#b5aca1);--line:light-dark(#d5cdc2,#3d3834);--red:#c9211b;--redt:light-dark(#b81a14,#ff8375);--slab:light-dark(#1b1918,#0d0c0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul{margin:0}h1{font-size:20px;font-weight:800}h2{font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:800}h3{font-size:17px;font-weight:700}
+button,input,select{font:inherit;color:inherit}button{min-height:44px;border:0;border-radius:8px;cursor:pointer;background:none;touch-action:manipulation}
+button:active{transform:scale(.97)}:focus-visible{outline:3px solid var(--redt);outline-offset:2px}[hidden]{display:none!important}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+.top{background:var(--stone)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px}
+header select{height:44px;border-radius:8px;border:1px solid light-dark(#a79e91,#5a534c);background:transparent;padding:0 10px;font-size:16px}
+option{background:var(--card)}
+.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.days button{text-align:start;padding:8px 12px;background:light-dark(#c4bcaf,#3e3934);line-height:1.25;border-radius:8px 8px 0 0}
+.days b{display:block;font-size:16px}.days span{font-size:14px}
+.days [aria-pressed=true]{background:var(--slab);color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(330px,1fr);background:var(--stone)}
+.view{position:relative;min-height:560px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.ph{position:absolute;inset-inline-start:max(16px,3vw);top:16px;pointer-events:none}
+.ph b{display:block;font-size:clamp(22px,3vw,34px);font-weight:800;line-height:1.1}.ph span{font-size:15px}
+.rep{position:absolute;inset-inline-end:20px;top:4px;font-size:clamp(72px,11vw,130px);font-weight:800;line-height:1;color:var(--redt);pointer-events:none;font-variant-numeric:tabular-nums}
+.tools{position:absolute;bottom:12px;inset-inline:max(12px,3vw);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tools button{background:light-dark(#ffffffd9,#1b1918d9);padding:0 14px;font-size:15px}.tools [aria-pressed=true]{background:var(--slab);color:#fff}
+.slab{background:var(--slab);color:#fff;padding:22px max(18px,2vw);display:flex;flex-direction:column;gap:14px}
+.slab .m{color:#c9c1b7;font-size:15px}
+.nm{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.go{background:var(--red);color:#fff;font-weight:700;font-size:19px;min-height:58px;width:100%}
+.alt{background:#35312e;color:#fff;padding:0 16px}
+.sets{display:flex;flex-wrap:wrap;gap:6px}
+.sets button,.sets span{min-width:64px;min-height:48px;border-radius:8px;display:grid;place-content:center;text-align:center;font-size:14px;line-height:1.25;padding:4px 8px}
+.sets span{border:2px dashed #5d5650;color:#b9b0a5}.sets span.on{border:2px solid #ff6a5c;color:#fff}.sets button{background:#f3eee7;color:#1b1918;font-weight:700}
+.inp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.inp label,.inp p{font-size:14px;color:#c9c1b7}
+.st{display:grid;grid-template-columns:46px 1fr 46px;background:#35312e;border-radius:8px;margin-top:4px;direction:ltr}
+.st button{font-size:24px}.st output{display:grid;place-content:center;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.rest{background:var(--red);border-radius:10px;padding:14px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.rest b{font-size:46px;line-height:1;font-variant-numeric:tabular-nums}.rest div{display:flex;gap:6px}.rest button{background:#8d1510;color:#fff;padding:0 14px}
+.tip{border-top:1px solid #45403b;padding-top:12px;font-size:15px}
+main section{padding-block:clamp(28px,4vw,52px);border-bottom:1px solid var(--line)}
+.guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px}
+.guide h3{margin-bottom:8px}.guide .wide{grid-column:span 2}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.chips span{padding:4px 12px;border-radius:99px;font-size:15px;background:light-dark(#f3c6bb,#6b392f)}.chips .x{background:var(--red);color:#fff;font-weight:700}
+ol,ul{padding-inline-start:22px}li{margin-bottom:6px}ol li::marker{font-weight:800;color:var(--redt)}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin-top:18px}
+.list button{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;text-align:start;padding:12px 16px;background:var(--card);border:2px solid var(--line);line-height:1.4}
+.list small,.mut{color:var(--mut);font-size:14px}.list i{font-style:normal;font-weight:800;font-size:18px;grid-row:span 2;font-variant-numeric:tabular-nums}
+.list [aria-current=true]{border-color:var(--red)}.list .ok i{color:var(--redt)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 48px}
+.bar{display:grid;grid-template-columns:62px 1fr 84px;gap:10px;align-items:center;margin-top:12px}.bar div{height:22px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}.bar span:last-child{font-variant-numeric:tabular-nums;text-align:end}
+.log{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-block:8px}.log button{color:var(--redt);padding:0 10px}
+.pl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:12px}.pl input{width:100%;height:48px;border:2px solid var(--line);border-radius:8px;background:var(--card);font-size:18px;padding:0 10px;margin-top:4px}
+.dlg{position:fixed;inset:auto 0 0;background:var(--red);color:#fff;padding:16px max(16px,4vw);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;z-index:5}.dlg button{background:#fff;color:#1b1918;padding:0 20px;font-weight:700}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}.view{min-height:0;height:min(54vh,440px)}.guide,.two{grid-template-columns:minmax(0,1fr)}.guide .wide{grid-column:auto}}
+@media(max-width:600px){.days{gap:4px}.days button{padding:8px}.days b{font-size:14px}.days span{display:block;font-size:13px}}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="top"><div class="w">
+  <header><h1>המאמן שלי</h1><select id="level" aria-label="עומס האימון"><option value="easy">שבועות 1-2: פחות סטים</option><option value="full">תוכנית מלאה</option></select></header>
+  <nav class="days" id="days" aria-label="ימי אימון"></nav>
+</div></div>
+<div class="stage" id="stage">
+  <div class="view">
+    <canvas id="cv" role="img" aria-label="הדגמת התרגיל"></canvas>
+    <div class="ph"><b id="phase">טוען הדגמה...</b><span id="sub"></span></div><div class="rep" id="rep" aria-live="off"></div>
+    <div class="tools"><button id="play" aria-pressed="false">עצירה</button><button data-v="side">צד</button><button data-v="front">חזית</button><button data-v="back">גב</button><button id="slow" aria-pressed="false">הילוך איטי</button></div>
+  </div>
+  <div class="slab">
+    <div><p class="m" id="pos"></p><div class="nm"><h2 id="name"></h2></div><p class="m" id="goal" style="margin-top:6px"></p></div>
+    <div class="sets" id="sets"></div>
+    <div class="rest" id="rest" hidden><div style="display:block"><span id="rl">מנוחה</span><br><b id="rt">0:00</b></div><div><button id="r15">+15</button><button id="rs">דילוג</button></div></div>
+    <button class="go" id="go">התחלת סט</button>
+    <div class="inp"><div id="wbox"><p id="wl">משקל</p><div class="st"><button id="wm" aria-label="פחות משקל">-</button><output id="wv"></output><button id="wp" aria-label="יותר משקל">+</button></div></div>
+      <div><p id="rlab">חזרות</p><div class="st"><button id="rm" aria-label="פחות חזרות">-</button><output id="rv"></output><button id="rp" aria-label="יותר חזרות">+</button></div></div></div>
+    <button class="alt" id="save">רישום סט בלי הדרכה</button>
+    <p class="tip" id="load"></p><p class="tip" id="last"></p>
+    <div style="display:flex;gap:8px;margin-top:auto"><button class="alt" id="prev" style="flex:1">הקודם</button><button class="alt" id="next" style="flex:1">התרגיל הבא</button><button class="alt" id="snd" aria-pressed="true">קול פועל</button></div>
+  </div>
+</div>
+<main class="w">
+  <section class="guide" id="guide">
+    <div><h3>מה הוא מפתח</h3><p id="why"></p><div class="chips" id="chips"></div></div>
+    <div class="wide"><h3>איך עושים נכון</h3><p id="setup" style="margin-bottom:10px"></p><ol id="how"></ol></div>
+    <div><h3>נשימה וקצב</h3><p id="air"></p></div>
+    <div class="wide"><h3>טעויות נפוצות</h3><ul id="no"></ul></div>
+  </section>
+  <section><h2 id="dt"></h2><p class="mut" id="dd" style="margin-top:6px"></p><div class="list" id="list"></div>
+    <div class="two" style="margin-top:26px"><div><h3>חימום, 5 דקות</h3><ul><li>דקה הליכה במקום עם סיבובי ידיים גדולים, קדימה ואחורה.</li><li>10 שכיבות סמיכה על הקיר ו-10 קירובי שכמות.</li><li>15 הרחקות לצדדים בלי משקל.</li><li>סט קל של 12 חזרות מהתרגיל הראשון, בחצי משקל.</li></ul></div>
+    <div><h3>סיום, 3 דקות</h3><ul><li>מתיחת חזה במשקוף, 30 שניות לכל צד.</li><li>משיכת יד מול הגוף לכתף, 30 שניות לכל צד.</li><li>מתיחת יד אחורית מעל הראש, 30 שניות לכל צד.</li></ul></div></div></section>
+  <section class="two"><div><h2>השבוע שלי</h2><p class="mut" style="margin-top:6px">סטים שבוצעו מראשון, מול היעד בתוכנית</p><div id="week"></div></div><div><h3>היסטוריה</h3><div id="hist"></div><p class="mut" id="sync" style="margin-top:10px"></p></div></section>
+  <section class="two"><div><h2>הצלחות שלי</h2><p style="margin-top:8px">כמה צלחות יש מכל משקל, בסך הכל? המספרים כאן הם הערכה מהתמונות, אז כדאי לספור ולתקן. לפיהם נקבעים המשקלים האפשריים בכל תרגיל.</p>
+    <div class="pl"><label>1.25 ק"ג<input id="p0" type="number" inputmode="numeric" min="0" max="40"></label><label>1.5 ק"ג<input id="p1" type="number" inputmode="numeric" min="0" max="40"></label><label>2 ק"ג<input id="p2" type="number" inputmode="numeric" min="0" max="40"></label></div><p id="pmax" class="mut"></p></div>
+    <div><h3>בטיחות עם הציוד הזה</h3><ul><li>לפני כל סט: להדק את האומים האדומים ואת מחברי ה-T של המוט.</li><li>המוט הישר מחובר מאמצע, ולכן הוא לא בתוכנית. לא להשתמש בו ללחיצת חזה מעל הגוף.</li><li>להסיר את הניילון מהספסל לפני השימוש - הוא מחליק. לוודא שהמשענת נעולה בכל שינוי זווית.</li><li>כאב חד, סחרחורת או לחץ בחזה - לעצור מיד. עם פציעה, מחלה או אחרי הפסקה ארוכה, להתייעץ עם רופא לפני שמתחילים.</li></ul></div></section>
+  <section style="border:0"><h2>איך מתקדמים</h2><div class="two" style="margin-top:14px"><ul><li>בוחרים משקל שמשאיר 1-2 חזרות ברזרבה בסוף הסט.</li><li>הגעת לחזרות המקסימום בכל הסטים? באימון הבא עולים למשקל הבא. המאמן יזכיר.</li></ul><ul><li>נגמרו הצלחות? מאריכים את הירידה ל-4-5 שניות, מוסיפים עצירה או חזרות עד 25.</li><li>לפחות יום מנוחה אחד אחרי כל שני ימי אימון. אפשר להזיז ימים, חשוב לשמור על הסדר.</li></ul></div></section>
+</main>
+<div class="dlg" id="done" hidden><span id="dtext"></span><button id="dok">סגירה</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="data.js"></script>
+<script src="figure.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
