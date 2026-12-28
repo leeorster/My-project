@@ -2,8 +2,9 @@
 const $ = i => document.getElementById(i), KEY = 'coach-v1', now = () => Date.now();
 const dayKey = d => { d = new Date(d); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 // ---- state. sessions: {id: {id, day, at, u, ex: {exId: [[weight, reps], ...]}, del}}
-let S = { sess: {}, plates: [4, 8, 4], level: 'easy', su: 0, day: null, ex: 0, inp: {}, snd: true, rest: null };
+let S = { sess: {}, plates: [8, 8, 8], level: 'easy', su: 0, day: null, ex: 0, inp: {}, snd: true, rest: null };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
+if (S.v !== 2) { S.plates = [8, 8, 8]; S.inp = {}; S.v = 2; } // v2: real plate count replaced the estimate
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const live = () => Object.values(S.sess).filter(s => !s.del).sort((a, b) => b.at - a.at);
 if (!DAYS.some(d => d.id === S.day)) S.day = 'd1';
@@ -15,13 +16,14 @@ const done = x => today()?.ex[x] || [];
 
 // ---- plates: which weights can be built, and how
 const PW = [1.25, 1.5, 2];
+// Both dumbbell rods are always loadable at once (4 ends), and the bar is made of the same two rods.
 function options(gear) {
   if (gear === 'red') return [{ w: 2 }, { w: 3 }];
-  if (gear === 'roll') return [...PW, 2.5, 2.75, 3, 3.25, 3.5, 4, 5, 6].sort((a, b) => a - b).map(w => ({ w }));
+  if (gear === 'roll') return [1.25, 1.5, 2, 2.5, 2.75, 3, 3.25, 3.5, 4].map(w => ({ w }));
   if (gear === 'body') return [{ w: 0 }];
-  const per = gear === 'one' ? 2 : 4, mul = gear === 'ez' ? 4 : 2, m = {}, c = S.plates.map(n => Math.floor((+n || 0) / per));
-  for (let a = 0; a <= c[0]; a++) for (let b = 0; b <= c[1]; b++) for (let d = 0; d <= c[2]; d++) { const k = a + b + d; if (!k || k > 4) continue; const w = (a * 1.25 + b * 1.5 + d * 2) * mul; if (!m[w] || m[w].k > k) m[w] = { w, k, c: [a, b, d] }; }
-  const o = Object.values(m).sort((x, y) => x.w - y.w); return o.length ? o : [{ w: 0, k: 0, c: [0, 0, 0] }];
+  const mul = gear === 'ez' ? 4 : 2, m = {}, c = S.plates.map(n => Math.floor((+n || 0) / 4));
+  for (let a = 0; a <= c[0]; a++) for (let b = 0; b <= c[1]; b++) for (let d = 0; d <= c[2]; d++) { const k = a + b + d; if (k && k <= 4) { const w = (a * 1.25 + b * 1.5 + d * 2) * mul; (m[w] ||= { w, all: [] }).all.push([a, b, d]); } }
+  const o = Object.values(m).sort((x, y) => x.w - y.w); return o.length ? o : [{ w: 0, all: [[0, 0, 0]] }];
 }
 const near = (g, w) => options(g).reduce((a, b) => Math.abs(b.w - w) < Math.abs(a.w - w) ? b : a);
 const prevLog = x => live().find(s => s !== today() && s.ex[x]?.length);
@@ -29,11 +31,43 @@ function advice(x, r) { // double progression
   const p = prevLog(x); if (!p) return null; const l = p.ex[x], w = Math.max(...l.map(a => a[0])), o = options(EX[x].gear), up = o.find(q => q.w > w);
   const top = l.length >= nSets(r) && l.every(a => a[1] >= r[3] && a[0] === w); return { l, w: top && up ? up.w : w, top, up };
 }
-function input() {
-  const k = S.day + id(); let v = S.inp[k];
-  if (!v || v.d !== dayKey(now())) { const a = advice(id(), row()); v = S.inp[k] = { w: a ? a.w : E().w, r: row()[2], d: dayKey(now()) }; }
-  v.w = near(E().gear, v.w).w; return v;
+function input(r = row()) {
+  const x = r[0], g = EX[x].gear, k = S.day + x; let v = S.inp[k];
+  if (!v || v.d !== dayKey(now())) { const a = advice(x, r); v = S.inp[k] = { w: a ? a.w : EX[x].w, r: r[2], d: dayKey(now()) }; }
+  v.w = near(g, v.w).w; return v;
 }
+// ---- changeovers: pick plate combinations for the whole day so that the fewest plates move between exercises
+const sum = a => a.reduce((x, y) => x + y, 0), moves = (a, b) => a ? sum(a.map((n, i) => Math.abs(n - b[i]))) : 0;
+function setups() {
+  const P = day().plan.map(r => { const l = done(r[0]), g = EX[r[0]].gear; return { g, w: l.length >= nSets(r) ? l[l.length - 1][0] : input(r).w }; });
+  let best = { cost: Infinity };
+  const walk = (i, rods, bar, cost, path) => {
+    if (cost >= best.cost) return; if (i === P.length) { best = { cost, path }; return; }
+    const { g, w } = P[i], from = { rods, bar };
+    if (!['db', 'one', 'ez'].includes(g)) return walk(i + 1, rods, bar, cost, [...path, { g, w, from, to: from }]);
+    near(g, w).all.forEach(c => { const to = { rods: g === 'one' ? [c, rods[1]] : [c, c], bar: g === 'ez' };
+      const k = to.rods.reduce((a, n, q) => a + (n ? moves(rods[q], n) + (rods[q] ? 0 : sum(n) * .01) : 0), 0) + (bar !== null && bar !== to.bar ? 20 : 0);
+      walk(i + 1, to.rods, to.bar, cost + k, [...path, { g, w, c, from, to }]); });
+  };
+  walk(0, [null, null], null, 0, []); return best.path;
+}
+const plist = c => c.map((n, i) => n ? `${n} × ${PW[i]}` : '').filter(Boolean).join(' + ');
+const delta = (a, b) => { const d = b.map((n, i) => n - a[i]), off = plist(d.map(n => Math.max(0, -n))), on = plist(d.map(n => Math.max(0, n))); return [off && `להוריד ${off}`, on && `להוסיף ${on}`].filter(Boolean).join(', '); };
+function change(path, i) { // what to do before exercise i: kind = prep | none | plates | bar
+  const p = path[i]; if (p.g === 'red') return { kind: 'none', t: 'בלי הרכבה', d: 'לוקחים את המשקולות האדומות.' }; if (p.g === 'body') return { kind: 'none', t: 'בלי הרכבה', d: 'רק משקל גוף.' };
+  if (p.g === 'roll') return { kind: 'none', t: 'בלי הרכבה', d: `תולים על הקרבינר ${p.w} ק"ג מהצלחות שנשארו פנויות.` };
+  const { from, to } = p, end = `על כל קצה: ${plist(p.c)} ק"ג.`;
+  if (from.bar === null) { // first loaded exercise: also prepare the second dumbbell for later
+    const later = path.slice(i).find(q => q.c && q.to.rods[1]), c2 = later?.to.rods[1];
+    if (p.g === 'one' && c2) return { kind: 'prep', t: 'להכין לפני האימון', d: String(c2) === String(p.c) ? `שתי משקולות זהות, ${end}` : `משקולת ראשונה, לתרגיל הזה - ${end} משקולת שנייה, לתרגיל הבא - על כל קצה: ${plist(c2)} ק"ג.` };
+    return { kind: 'prep', t: 'להכין לפני האימון', d: end };
+  }
+  const n = p.g === 'one' ? 1 : 2, ds = []; for (let q = 0; q < n; q++) ds.push(from.rods[q] ? delta(from.rods[q], to.rods[q]) : '');
+  const pl = ds[0] === ds[1] || n === 1 ? (ds[0] && `${n === 1 ? 'במשקולת אחת, ' : ''}בכל קצה ${ds[0]} ק"ג.`) : ds.map((d, q) => d && `משקולת ${q ? 'שנייה' : 'ראשונה'}, בכל קצה: ${d} ק"ג.`).filter(Boolean).join(' ');
+  if (from.bar !== to.bar) return { kind: 'bar', t: to.bar ? 'לחבר למוט W' : 'לפרק מהמוט', d: `${to.bar ? 'פותחים צד אחד בכל משקולת, משחילים דרך מחבר ה-T וסוגרים חזק.' : 'מוציאים את שתי המשקולות ממחברי ה-T.'} ${pl || 'אותן צלחות בדיוק.'}` };
+  return pl ? { kind: 'plates', t: 'להחליף צלחות', d: pl } : { kind: 'none', t: 'בלי החלפה', d: `ממשיכים עם אותן צלחות. ${end}` };
+}
+const EXTRA = { bar: 60, plates: 30 }; // seconds added to the rest before a changeover
 
 // ---- sound: tones always, spoken Hebrew only where the device has a Hebrew voice
 let ac, voice; const getV = () => { voice = window.speechSynthesis?.getVoices().find(v => /^(he|iw)/i.test(v.lang)); };
@@ -59,12 +93,13 @@ function drawLog() {
   const e = E(), r = row(), d = done(id()), n = nSets(r), v = input();
   $('sets').innerHTML = d.map((a, i) => `<button data-s="${i}" aria-label="ביטול סט ${i + 1}">${fmtSet(a, e.gear)}</button>`).join('') + Array.from({ length: Math.max(0, n - d.length) }, (_, i) => `<span class="${i ? '' : 'on'}">סט ${d.length + i + 1}</span>`).join('');
   $('wbox').hidden = e.gear === 'body'; txt('wl', e.gear === 'db' ? 'ק"ג לכל משקולת' : e.gear === 'red' ? 'ק"ג לכל יד' : 'ק"ג'); txt('wv', String(v.w)); txt('rv', String(v.r)); txt('rlab', repName());
-  const o = near(e.gear, v.w); $('load').hidden = !o.c;
-  if (o.c) { const s = o.c.map((c, i) => c ? `${c} × ${PW[i]}` : '').filter(Boolean).join(' + '); txt('load', o.k ? `הרכבה: ${s} ק"ג על כל אחד מ-${e.gear === 'one' ? 2 : 4} הקצוות. המשקל הוא של הצלחות בלבד, בלי המוט.` : 'אין מספיק צלחות להרכבה. אפשר לעדכן את המלאי בהמשך העמוד.'); }
+  const path = setups(), cg = change(path, S.ex), cur = path[S.ex]; txt('ch', cg.t); txt('load', cg.d);
+  let sw = 0; if (cur.c && cur.from.bar !== null) { const [c0, c1] = cur.from.rods, one = e.gear === 'one', w = c0 && (one || String(c0) === String(c1)) ? (c0[0] * 1.25 + c0[1] * 1.5 + c0[2] * 2) * (e.gear === 'ez' ? 4 : 2) : 0; if (w && w !== v.w && Math.abs(w - v.w) <= v.w * .35) sw = w; }
+  $('same').hidden = !sw; $('same').dataset.w = sw; txt('same', `להישאר עם הצלחות הקודמות: ${sw} ק"ג`);
   const a = advice(id(), r);
   txt('last', a ? `בפעם הקודמת: ${a.l.map(x => fmtSet(x, e.gear)).join(', ')}. ${a.top ? (a.up ? `כל הסטים מלאים - היום עולים ל-${a.up.w} ק"ג.` : 'כל הסטים מלאים - היום מאטים את הירידה או מוסיפים חזרות.') : 'היום מנסים להוסיף חזרה אחת לפחות.'}` : 'פעם ראשונה? להתחיל קל. בסוף הסט צריכות להישאר 2 חזרות ברזרבה.');
-  txt('dt', day().t); txt('dd', `${day().plan.length} תרגילים, ${day().plan.reduce((q, x) => q + nSets(x), 0)} סטים. יום ${day().d}. התרגילים מסודרים כך שמחליפים בין משקולות למוט פעם אחת לכל היותר.`);
-  $('list').innerHTML = day().plan.map((p, i) => { const k = done(p[0]).length, m = nSets(p); return `<button data-i="${i}" aria-current="${i === S.ex}" class="${k >= m ? 'ok' : ''}"><b>${EX[p[0]].n}</b><i>${k}/${m}</i><small>${EX[p[0]].main.map(x => MUSCLES[x][0]).join(', ')} - ${p[2]}-${p[3]} ${EX[p[0]].unit || 'חזרות'}</small></button>`; }).join('');
+  txt('dt', day().t); txt('dd', `${day().plan.length} תרגילים, ${day().plan.reduce((q, x) => q + nSets(x), 0)} סטים. יום ${day().d}. חיבור למוט W קורה לכל היותר פעם אחת באימון.`);
+  $('list').innerHTML = day().plan.map((p, i) => { const k = done(p[0]).length, m = nSets(p), c = change(path, i), w = path[i].w; return `<li>${i && c.kind !== 'none' ? `<p>${c.t}</p>` : ''}<button data-i="${i}" aria-current="${i === S.ex}" class="${k >= m ? 'ok' : ''}"><b>${EX[p[0]].n}</b><i>${k}/${m}</i><small>${w ? +w + ' ק"ג' : 'משקל גוף'}</small></button></li>`; }).join('');
   drawWeek();
 }
 function drawWeek() {
@@ -74,7 +109,7 @@ function drawWeek() {
   $('week').innerHTML = Object.keys(GROUPS).map(k => `<div class="bar"><span>${GROUPS[k]}</span><div><i style="width:${Math.min(100, (c[k] || 0) / g[k] * 100)}%"></i></div><span>${c[k] || 0} מתוך ${g[k]}</span></div>`).join('');
   const h = live().slice(0, 12); $('hist').innerHTML = h.length ? h.map(x => { const d = DAYS.find(q => q.id === x.day); return `<div class="log"><span><b>${d ? d.t : ''}</b><br><span class="mut">${new Date(+x.at).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' })} - ${Object.values(x.ex).reduce((a, l) => a + l.length, 0)} סטים</span></span><button data-x="${Object.keys(S.sess).indexOf(x.id)}">מחיקה</button></div>`; }).join('') : '<p class="mut" style="margin-top:8px">כאן יופיעו האימונים אחרי הסט הראשון.</p>';
 }
-function drawPlates() { S.plates.forEach((n, i) => { if (document.activeElement !== $('p' + i)) $('p' + i).value = n; }); const m = g => options(g).slice(-1)[0].w; txt('pmax', `המקסימום שיוצא מזה: ${m('db')} ק"ג לכל משקולת בזוג, ${m('one')} ק"ג למשקולת אחת, ${m('ez')} ק"ג על מוט W.`); }
+function drawPlates() { S.plates.forEach((n, i) => { if (document.activeElement !== $('p' + i)) $('p' + i).value = n; }); const m = g => options(g).slice(-1)[0].w; txt('pmax', `המקסימום שיוצא מזה: ${m('db')} ק"ג לכל משקולת או ${m('ez')} ק"ג על מוט W, עם עד 4 צלחות בכל קצה.`); }
 const drawAll = () => { drawDays(); drawEx(); drawLog(); drawPlates(); };
 
 // ---- figure clock and guided set
@@ -112,11 +147,11 @@ function log() {
   const v = input(); let s = today(); if (!s) { const i = 's' + now(); s = S.sess[i] = { id: i, day: S.day, at: now(), ex: {} }; }
   (s.ex[id()] ||= []).push([v.w, v.r]); touch(s);
   const n = nSets(row()), k = done(id()).length, all = day().plan.every(p => done(p[0]).length >= nSets(p));
-  if (all) { S.rest = null; over(); } else { S.rest = { end: now() + E().rest * 1000, next: k >= n }; say(k >= n ? 'כל הכבוד, סיימת את התרגיל' : 'סט מצוין, מנוחה'); }
+  if (all) { S.rest = null; over(); } else { const nx = k >= n && S.ex < day().plan.length - 1 ? change(setups(), S.ex + 1) : null; S.rest = { end: now() + (E().rest + (nx && EXTRA[nx.kind] || 0)) * 1000, next: k >= n, ch: nx && nx.kind !== 'none' ? `${nx.t}: ${nx.d}` : '' }; say(k >= n ? 'כל הכבוד, סיימת את התרגיל' : 'סט מצוין, מנוחה'); }
   keep(); drawLog(); drawRest();
 }
 function over() { const s = today(); const n = s ? Object.values(s.ex).reduce((a, l) => a + l.length, 0) : 0; txt('dtext', n ? `האימון נשמר: ${n} סטים. האימון הבא בתור: ${DAYS[(DAYS.indexOf(day()) + 1) % 4].t}.` : 'עוד לא נרשמו סטים באימון הזה.'); $('done').hidden = false; if (n) say('האימון הסתיים, כל הכבוד'); }
-function drawRest() { $('rest').hidden = !S.rest; }
+function drawRest() { txt('rc', S.rest?.ch || ''); $('rc').hidden = !S.rest?.ch; $('rest').hidden = !S.rest; }
 let lastSec = -1;
 function tickRest() {
   if (!S.rest) return; const l = Math.ceil((S.rest.end - now()) / 1000); if (l === lastSec) return; lastSec = l;
@@ -138,6 +173,7 @@ $('sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) retur
 $('hist').onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return; if (b.dataset.y) { const s = Object.values(S.sess)[+b.dataset.x]; s.del = true; touch(s); drawLog(); } else { b.dataset.y = 1; b.textContent = 'למחוק?'; } };
 const step = (d) => { const o = options(E().gear), v = input(), i = o.findIndex(q => q.w === v.w); v.w = o[Math.max(0, Math.min(o.length - 1, i + d))].w; keep(); drawLog(); };
 const reps = d => { const v = input(); v.r = Math.max(1, Math.min(99, v.r + d)); keep(); drawLog(); };
+$('same').onclick = e => { input().w = +e.currentTarget.dataset.w; keep(); drawLog(); };
 $('wm').onclick = () => step(-1); $('wp').onclick = () => step(1); $('rm').onclick = () => reps(-1); $('rp').onclick = () => reps(1);
 $('r15').onclick = () => { if (S.rest) { S.rest.end += 15000; keep(); } }; $('rs').onclick = () => { if (S.rest) { S.rest.end = now() - 9000; } };
 const drawPlay = () => { txt('play', play ? 'עצירה' : 'הפעלה'); }; $('play').onclick = () => { play = !play; drawPlay(); }; drawPlay();
@@ -151,7 +187,7 @@ new IntersectionObserver(x => vis = x[0].isIntersecting).observe($('cv'));
 let col = null, chain = Promise.resolve(); const wait = {};
 const put = (k, v) => { if (!col) return; clearTimeout(wait[k]); wait[k] = setTimeout(() => { chain = chain.then(() => col.doc(k).set(JSON.parse(JSON.stringify(v())))).then(() => txt('sync', 'האימונים נשמרים בחשבון שלך, פרטי.'), () => txt('sync', 'השמירה לחשבון נכשלה. האימונים שמורים במכשיר הזה.')); }, 500); };
 function touch(s) { s.u = now(); keep(); put(s.id, () => s); }
-const prefs = () => ({ plates: S.plates, level: S.level, u: S.su });
+const prefs = () => ({ plates: S.plates, level: S.level, u: S.su, v: 2 });
 function setT() { S.su = now(); keep(); put('prefs', prefs); }
 const good = d => d && typeof d.id === 'string' && +d.at && d.ex && typeof d.ex === 'object' && Object.values(d.ex).every(l => Array.isArray(l) && l.every(Array.isArray));
 async function connect() {
@@ -161,7 +197,7 @@ async function connect() {
     const c = db.collection('data/users/' + uid); let first = true;
     c.onSnapshot(q => {
       const seen = {}; let ch = false;
-      q.docs.forEach(s => { const d = s.data(); seen[s.id] = +d.u || 0; if (s.id === 'prefs') { if (d.u > S.su && Array.isArray(d.plates)) { S.plates = [0, 1, 2].map(i => +d.plates[i] || 0); S.level = d.level === 'full' ? 'full' : 'easy'; S.su = d.u; ch = true; } } else if (good(d) && (!S.sess[d.id] || d.u > S.sess[d.id].u)) { S.sess[d.id] = JSON.parse(JSON.stringify(d)); ch = true; } });
+      q.docs.forEach(s => { const d = s.data(); seen[s.id] = +d.u || 0; if (s.id === 'prefs') { if (d.u > S.su && Array.isArray(d.plates)) { if (d.v === 2) S.plates = [0, 1, 2].map(i => +d.plates[i] || 0); else S.su = 0; S.level = d.level === 'full' ? 'full' : 'easy'; S.su = d.u; ch = true; } } else if (good(d) && (!S.sess[d.id] || d.u > S.sess[d.id].u)) { S.sess[d.id] = JSON.parse(JSON.stringify(d)); ch = true; } });
       if (ch) { keep(); drawAll(); }
       if (first && !q.metadata?.fromCache) { first = false; col = c; txt('sync', 'האימונים נשמרים בחשבון שלך, פרטי.'); Object.values(S.sess).forEach(s => { if (!(seen[s.id] >= s.u)) put(s.id, () => s); }); if (S.su && !(seen.prefs >= S.su)) put('prefs', prefs); }
     }, () => txt('sync', 'אין כרגע חיבור לחשבון. האימונים שמורים במכשיר הזה.'));
