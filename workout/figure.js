@@ -8,6 +8,7 @@
     const p = A(a).normalize(), q = A(b).normalize(), r = new THREE.Quaternion().setFromUnitVectors(p, q);
     return p.applyQuaternion(new THREE.Quaternion().slerp(r, t));
   };
+  const key = (p, j, t) => !p.m ? mixDir(p.a[j], p.b[j], t) : t < .5 ? mixDir(p.a[j], p.m[j], t * 2) : mixDir(p.m[j], p.b[j], t * 2 - 1);
   const mix = (a, b, t) => A(a).lerp(A(b), t);
   const perp = (v, n) => v.clone().addScaledVector(n, -v.dot(n));
   const ik = (S, T, a, b, pole) => {
@@ -44,6 +45,25 @@
     pushup: { push: .27, pole: [.8, .4, -.8], cam: [52, 5] },
     close: { push: .16, pole: [.25, .5, -1], cam: [58, 12] }
   };
+
+  // warm-ups and stretches. m = middle keyframe, to = body position at the far end, help = where the free hand holds the working arm (right side)
+  const st = { ...stand };
+  Object.assign(P, {
+    w_press: P.bench, w_inc: P.incline,
+    w_ohp: { ...st, a: P.ohp.a, b: P.ohp.b, ax: P.ohp.ax, tall: 1, cam: [28, 6] },
+    w_row: { ...P.ezrow, bar: 0, a: [[.05, -1, .02], [0, -1, .12]], b: [[.35, .12, -1], [0, -1, .25]] },
+    w_march: { ...st, march: 1, a: [[.08, -1, -.5], [0, -.6, .8]], b: [[.08, -1, .5], [-.1, .35, 1]], cam: [50, 6] },
+    w_raise: { ...st, a: [[.17, -1, .04], [.1, -1, .15]], m: [[1, .02, .1], [1, .02, .15]], b: [[.22, 1, 0], [.04, 1, .02]], tall: 1, cam: [22, 5] },
+    w_open: { ...st, a: [[.02, -.05, 1], [-.1, 0, 1]], b: [[1, -.02, -.22], [1, 0, -.02]], cam: [35, 12], sh: .02 },
+    w_rot: { ...st, a: [[.08, -1, .02], [-.5, 0, .85]], b: [[.08, -1, -.02], [.85, 0, .5]], cam: [140, 14] },
+    w_hinge: { ...st, a: [[.65, -.75, -.25], [-.65, -.6, .3]], b: [[.65, -.03, -.79], [-.65, -.49, -.46]], to: { up: [0, .4, .92], fwd: [0, -.92, .4], pel: [0, .89, -.2] }, cam: [70, 8] },
+    s_chest: { ...st, a: [[.12, -1, -.1], [-.1, -1, -.05]], b: [[-.1, -.85, -.55], [-.6, -.85, -.55]], cam: [128, 10] },
+    s_cross: { ...st, a: [[.1, -1, .1], [0, -1, .2]], b: [[-.8, -.06, .62], [-.95, .02, .3]], oa: [[.1, -1, .1], [0, -1, .2]], help: [.06, [0, -.01, .055]], pole: [1, -1, .2], cam: [-42, 12] },
+    s_tri: { ...st, a: [[.1, -1, .1], [0, -1, .2]], m: [[.15, 0, 1], [-.05, .4, 1]], b: [[-.12, 1, -.06], [-.5, -.8, -.5]], oa: [[.1, -1, .1], [0, -1, .2]], help: [.0, [0, .035, -.02]], pole: [0, .3, -1], tall: 1, cam: [150, 10] },
+    s_lat: { ...st, a: [[.17, -1, .04], [.1, -1, .15]], m: [[1, .02, .1], [1, .02, .15]], b: [[-.35, 1, 0], [-.7, 1, .02]], oa: [[.65, -.75, -.25], [-.7, -.6, .25]], to: { up: [.42, 1, 0], fwd: [0, 0, 1], pel: [-.04, .94, 0] }, tall: 1, cam: [-28, 8] },
+    s_child: { up: Y, fwd: V(0, 0, 1), pel: V(0, .27, -.15), kneel: 1, a: [[.1, -.8, .6], [0, -.75, .7]], b: [[.12, -.36, 1], [0, -.12, 1]], to: { up: [0, -.1, 1], fwd: [0, -1, -.1], pel: [0, .27, -.15] }, cam: [66, 14] },
+    s_bi: { ...st, a: [[.1, -1, .1], [0, -1, .2]], b: [[-.22, -.05, 1], [-.28, 0, 1]], oa: [[.1, -1, .1], [0, -1, .2]], help: [.25, [0, -.03, .01]], pole: [1, -1, 0], cam: [48, 8] }
+  });
 
   let scene, cam, ren, root, M = {}, parts = {}, cur, cv, az = 0, el = 0, taz = 0, tel = 0, ready = false;
   const mat = (c, r = .75, m = 0) => new THREE.MeshStandardMaterial({ color: new THREE.Color(c).convertSRGBToLinear(), roughness: r, metalness: m });
@@ -119,19 +139,24 @@
     const p = P[cur.id], S = parts.side; let up, fwd, pel;
     if (p.push) {
       const sn = .36 - .255 * t, d = V(0, sn, Math.sqrt(1 - sn * sn)); up = d; fwd = V(0, -d.z, d.y); pel = V(0, .12, -1).addScaledVector(d, .87);
-    } else { up = p.up; fwd = p.fwd; pel = p.pel; }
+    } else if (p.to) { up = p.up.clone().lerp(A(p.to.up).normalize(), t).normalize(); fwd = perp(p.fwd.clone().lerp(A(p.to.fwd).normalize(), t), up).normalize(); pel = p.pel.clone().lerp(A(p.to.pel), t); }
+    else { up = p.up; fwd = p.fwd; pel = p.pel; }
     const x = up.clone().cross(fwd).normalize();
     const T = parts.torso; T.position.copy(pel); basis(T, x, up, fwd);
-    const hands = [], fd = [];
-    S.forEach((o, i) => {
+    const hands = [], fd = []; let W; // W = working arm, which the free hand may hold
+    [1, 0].forEach(i => { const o = S[i];
       const s = o.s, m = v => { v.x *= s; return v; };
       const work = !p.row || s < 0;
       const sh = pel.clone().addScaledVector(up, .445).addScaledVector(x, s * .188).addScaledVector(fwd, work ? -(p.sh || 0) * (t * 2 - 1) : 0);
       let E, H;
       if (p.push) { H = V(s * p.push, .05, .2); E = ik(sh, H, UA, FA, m(A(p.pole))); }
       else if (!work) { H = V(.2, .485, .5); E = ik(sh, H, UA, FA, V(.6, 0, -1)); }
-      else { E = sh.clone().addScaledVector(m(mixDir(p.a[0], p.b[0], t)), UA); H = E.clone().addScaledVector(m(mixDir(p.a[1], p.b[1], t)), FA); }
-      const u = E.clone().sub(sh).normalize(), f = H.clone().sub(E).normalize(); hands[i] = H; fd[i] = f;
+      else if (p.oa && s > 0) {
+        E = sh.clone().addScaledVector(A(p.oa[0]).normalize(), UA); H = E.clone().addScaledVector(A(p.oa[1]).normalize(), FA);
+        if (p.help) { const T2 = W.E.clone().addScaledVector(W.f, p.help[0]).add(A(p.help[1])), k = Math.max(0, t * 1.6 - .6); H = H.lerp(T2, k); if (H.distanceTo(sh) > UA + FA) H.sub(sh).setLength(UA + FA - .003).add(sh); E = ik(sh, H, UA, FA, V(.3, -.3, -1).lerp(A(p.pole), k)); }
+      }
+      else { const k = p.march && s < 0 ? 1 - t : t; E = sh.clone().addScaledVector(m(key(p, 0, k)), UA); H = E.clone().addScaledVector(m(key(p, 1, k)), FA); }
+      const u = E.clone().sub(sh).normalize(), f = H.clone().sub(E).normalize(); hands[i] = H; fd[i] = f; if (s < 0) W = { E, f };
       put(o.ua, sh, u); put(o.fa, E, f); put(o.el, E); put(o.hand, H, f);
       let b = perp(f, u); if (b.length() < .05) b = perp(fwd, u); b.normalize();
       const flex = Math.acos(Math.max(-1, Math.min(1, u.dot(f)))) / Math.PI, side = b.clone().cross(u);
@@ -144,10 +169,12 @@
       const hip = pel.clone().addScaledVector(x, s * .088).addScaledVector(up, -.03); let K, An, toe = V(s * .18, -.05, 1).normalize();
       if (p.push) { An = hip.clone().addScaledVector(up, -.86); K = hip.clone().addScaledVector(up, -TH); toe = V(0, -1, .35).normalize(); }
       else if (p.row && s > 0) { K = hip.clone().add(V(.06, -.39, .06)); K.y = .5; An = K.clone().add(V(0, 0, -SH)); toe = V(0, -.35, -1).normalize(); }
+      else if (p.kneel) { const dy = hip.y - .075; K = V(hip.x + s * .06, .075, hip.z + Math.sqrt(TH * TH - dy * dy - .0036)); An = V(K.x, .06, K.z - SH); toe = V(0, -.08, -1).normalize(); }
+      else if (p.march) { const l = Math.max(0, s > 0 ? 1 - 2 * t : 2 * t - 1); An = V(.12 * s, .08 + .3 * l, .02 + .1 * l); K = ik(hip, An, TH, SH, V(s * .1, 0, 1)); }
       else { An = p.row ? V(-.2, .08, -.12) : V(p.feet[0] * s, p.feet[1], p.feet[2]); K = ik(hip, An, TH, SH, p.bench && p.bench.flip ? V(s * .4, 0, 1) : p.bench && !p.row ? V(s * .35, 1, .6) : V(s * .15, 0, 1)); }
       const td = K.clone().sub(hip).normalize(), sd = An.clone().sub(K).normalize();
       put(o.th, hip, td); put(o.cuff, hip, td); put(o.kn, K); put(o.sn, K, sd);
-      o.ft.position.copy(An).addScaledVector(toe, .055).y -= p.push || (p.row && s > 0) ? 0 : .035; o.ft.quaternion.setFromUnitVectors(V(0, 0, 1), toe);
+      o.ft.position.copy(An).addScaledVector(toe, .055).y -= p.push || p.kneel || (p.row && s > 0) ? 0 : .035; o.ft.quaternion.setFromUnitVectors(V(0, 0, 1), toe);
     });
     // gear
     const G = parts.gear, kind = EX[cur.id].gear, mid = hands[0].clone().add(hands[1]).multiplyScalar(.5);
@@ -179,8 +206,8 @@
     const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
     const pr = Math.min(devicePixelRatio || 1, 2); if (cv.width !== Math.round(w * pr) || cv.height !== Math.round(h * pr)) { ren.setPixelRatio(pr); ren.setSize(w, h, false); }
     const p = P[cur.id], low = p.push, floor = p.bench && cur.id !== 'ohp' && cur.id !== 'ohtri';
-    const c = low ? V(0, .38, -.35) : p.row ? V(.05, .68, .1) : floor ? V(0, .66, p.bench.flip ? .12 : -.2) : cur.id === 'ohp' || cur.id === 'ohtri' ? V(0, .84, .1) : V(0, .9, .1);
-    c.x *= root.scale.x; c.y -= .1; const need = low ? [2.1, 1.3] : floor || p.row ? [1.85, 1.6] : cur.id === 'ohp' || cur.id === 'ohtri' ? [1.5, 1.95] : [1.7, 1.9];
+    const c = p.kneel ? V(0, .48, .25) : p.tall ? V(0, 1.05, .05) : low ? V(0, .38, -.35) : p.row ? V(.05, .68, .1) : floor ? V(0, .66, p.bench.flip ? .12 : -.2) : cur.id === 'ohp' || cur.id === 'ohtri' ? V(0, .84, .1) : V(0, .9, .1);
+    c.x *= root.scale.x; c.y -= .1; const need = p.kneel ? [1.7, 1.2] : p.tall ? [1.7, 2.3] : low ? [2.1, 1.3] : floor || p.row ? [1.85, 1.6] : cur.id === 'ohp' || cur.id === 'ohtri' ? [1.5, 1.95] : [1.7, 1.9];
     cam.aspect = w / h; const k = Math.tan(deg(cam.fov / 2)), D = Math.max(need[1] / 2 / k, need[0] / 2 / k / cam.aspect) * 1.07 + .35, a = deg(az), e = deg(el);
     cam.position.set(c.x + D * Math.sin(a) * Math.cos(e), Math.max(.12, c.y + D * Math.sin(e)), c.z + D * Math.cos(a) * Math.cos(e)); cam.lookAt(c); cam.updateProjectionMatrix(); ren.render(scene, cam);
   }

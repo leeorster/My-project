@@ -5,12 +5,14 @@ const dayKey = d => { d = new Date(d); return d.getFullYear() + '-' + (d.getMont
 let S = { sess: {}, plates: [8, 8, 8], level: 'easy', su: 0, day: null, ex: 0, inp: {}, snd: true, rest: null };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 if (S.v !== 2) { S.plates = [8, 8, 8]; S.inp = {}; S.v = 2; } // v2: real plate count replaced the estimate
+if (!S.flow) { S.ex = 0; S.flow = 1; } // sessions now start with a warm-up, so saved positions restart
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const live = () => Object.values(S.sess).filter(s => !s.del).sort((a, b) => b.at - a.at);
 if (!DAYS.some(d => d.id === S.day)) S.day = 'd1';
-{ const l = live()[0]; if (l && dayKey(l.at) !== dayKey(now()) && S.seen !== dayKey(now())) { S.day = DAYS[(DAYS.findIndex(d => d.id === l.day) + 1) % 4].id; S.ex = 0; } S.seen = dayKey(now()); }
+const main = s => Object.entries(s.ex).filter(([k]) => EX[k] && !EX[k].kind).reduce((a, [, l]) => a + l.length, 0); // working sets only
+{ if (S.seen !== dayKey(now())) S.ex = 0; const l = live().find(main); if (l && dayKey(l.at) !== dayKey(now()) && S.seen !== dayKey(now())) { S.day = DAYS[(DAYS.findIndex(d => d.id === l.day) + 1) % 4].id; S.ex = 0; } S.seen = dayKey(now()); }
 const day = () => DAYS.find(d => d.id === S.day), row = () => day().plan[S.ex] || day().plan[S.ex = 0], id = () => row()[0], E = () => EX[id()];
-const nSets = r => S.level === 'easy' ? Math.max(2, r[1] - 1) : r[1];
+const nSets = r => EX[r[0]].kind ? r[1] : S.level === 'easy' ? Math.max(2, r[1] - 1) : r[1];
 const today = () => live().find(s => s.day === S.day && dayKey(s.at) === dayKey(now()));
 const done = x => today()?.ex[x] || [];
 
@@ -78,36 +80,43 @@ const say = t => { if (!S.snd || !voice) return; try { speechSynthesis.cancel();
 // ---- rendering
 const txt = (i, t) => { if ($(i).textContent !== t) $(i).textContent = t; };
 const li = a => a.map(t => `<li>${t}</li>`).join('');
-const repName = () => E().unit || (E().uni ? 'חזרות לכל צד' : 'חזרות');
-const fmtSet = (a, g) => g === 'body' ? `${+a[1]}` : `${+a[0]} ק"ג × ${+a[1]}`;
+const repName = () => E().secs ? (E().uni ? 'שניות לכל צד' : 'שניות') : E().unit || (E().uni ? 'חזרות לכל צד' : 'חזרות');
+const fmtSet = (a, g) => E().secs ? `${+a[1]} שנ'` : g === 'body' ? `${+a[1]}` : `${+a[0]} ק"ג × ${+a[1]}`;
 function drawDays() { $('days').innerHTML = DAYS.map(d => `<button data-d="${d.id}" aria-pressed="${d.id === S.day}"><b>${d.t}</b><span>יום ${d.d}</span></button>`).join(''); $('level').value = S.level; }
 function drawEx() {
   const e = E(), r = row();
-  txt('name', e.n); txt('pos', `תרגיל ${S.ex + 1} מתוך ${day().plan.length} - ${GEAR[e.gear]}`); txt('goal', `${nSets(r)} סטים של ${r[2]}-${r[3]} ${repName()}, מנוחה ${e.rest} שניות`);
-  txt('why', e.why); txt('setup', e.set); txt('air', `${e.air} קצב: ${e.p[0]} - ${e.tempo[0]} שנ', ${e.p[1]} - ${e.tempo[2]} שנ'.`);
+  const part = day().plan.filter(p => EX[p[0]].kind === e.kind), at = part.indexOf(r) + 1;
+  txt('name', e.n); txt('pos', `${e.kind === 'warm' ? 'חימום' : e.kind ? 'מתיחה' : 'תרגיל'} ${at} מתוך ${part.length} - ${GEAR[e.gear]}`);
+  txt('goal', e.secs ? `${r[2]} ${repName()}` : e.kind ? `${r[2]}-${r[3]} חזרות קלות` : `${nSets(r)} סטים של ${r[2]}-${r[3]} ${repName()}, מנוחה ${e.rest} שניות`); if (!run) txt('go', goTxt());
+  txt('why', e.why); txt('setup', e.set); txt('air', e.secs ? e.air : `${e.air} קצב: ${e.p[0]} - ${e.tempo[0]} שנ', ${e.p[1]} - ${e.tempo[2]} שנ'.`);
   $('how').innerHTML = li(e.how); $('no').innerHTML = li(e.no);
-  $('chips').innerHTML = e.main.map(m => `<span class="x">${MUSCLES[m][0]}</span>`).join('') + e.help.map(m => `<span>${MUSCLES[m][0]} - מסייע</span>`).join('');
+  $('chips').innerHTML = e.main.map(m => `<span class="x">${MUSCLES[m][0]}</span>`).join('') + e.help.map(m => `<span>${MUSCLES[m][0]} - ${e.kind === 'cool' ? 'נמתח גם' : 'מסייע'}</span>`).join('');
   $('prev').disabled = !S.ex; $('prev').style.opacity = S.ex ? 1 : .4; txt('next', S.ex < day().plan.length - 1 ? 'התרגיל הבא' : 'סיום אימון');
 }
 function drawLog() {
   const e = E(), r = row(), d = done(id()), n = nSets(r), v = input();
   $('sets').innerHTML = d.map((a, i) => `<button data-s="${i}" aria-label="ביטול סט ${i + 1}">${fmtSet(a, e.gear)}</button>`).join('') + Array.from({ length: Math.max(0, n - d.length) }, (_, i) => `<span class="${i ? '' : 'on'}">סט ${d.length + i + 1}</span>`).join('');
+  $('sets').hidden = !!e.kind && !d.length; txt('save', e.kind ? 'סימון כבוצע' : 'רישום סט בלי הדרכה');
   $('wbox').hidden = e.gear === 'body'; txt('wl', e.gear === 'db' ? 'ק"ג לכל משקולת' : e.gear === 'red' ? 'ק"ג לכל יד' : 'ק"ג'); txt('wv', String(v.w)); txt('rv', String(v.r)); txt('rlab', repName());
-  const path = setups(), cg = change(path, S.ex), cur = path[S.ex]; txt('ch', cg.t); txt('load', cg.d);
+  const path = setups(), cg = change(path, S.ex), cur = path[S.ex]; 
+  const first = S.ex ? null : path.map((p, i) => change(path, i)).find(c => c.kind === 'prep'), box = first || cg; // the very first screen shows what to build before warming up
+  $('setupbox').hidden = !first && e.kind && e.gear === 'body'; txt('ch', box.t); txt('load', box.d);
   let sw = 0; if (cur.c && cur.from.bar !== null) { const [c0, c1] = cur.from.rods, one = e.gear === 'one', w = c0 && (one || String(c0) === String(c1)) ? (c0[0] * 1.25 + c0[1] * 1.5 + c0[2] * 2) * (e.gear === 'ez' ? 4 : 2) : 0; if (w && w !== v.w && Math.abs(w - v.w) <= v.w * .35) sw = w; }
   $('same').hidden = !sw; $('same').dataset.w = sw; txt('same', `להישאר עם הצלחות הקודמות: ${sw} ק"ג`);
   const a = advice(id(), r);
-  txt('last', a ? `בפעם הקודמת: ${a.l.map(x => fmtSet(x, e.gear)).join(', ')}. ${a.top ? (a.up ? `כל הסטים מלאים - היום עולים ל-${a.up.w} ק"ג.` : 'כל הסטים מלאים - היום מאטים את הירידה או מוסיפים חזרות.') : 'היום מנסים להוסיף חזרה אחת לפחות.'}` : 'פעם ראשונה? להתחיל קל. בסוף הסט צריכות להישאר 2 חזרות ברזרבה.');
-  txt('dt', day().t); txt('dd', `${day().plan.length} תרגילים, ${day().plan.reduce((q, x) => q + nSets(x), 0)} סטים. יום ${day().d}. חיבור למוט W קורה לכל היותר פעם אחת באימון.`);
-  $('list').innerHTML = day().plan.map((p, i) => { const k = done(p[0]).length, m = nSets(p), c = change(path, i), w = path[i].w; return `<li>${i && c.kind !== 'none' ? `<p>${c.t}</p>` : ''}<button data-i="${i}" aria-current="${i === S.ex}" class="${k >= m ? 'ok' : ''}"><b>${EX[p[0]].n}</b><i>${k}/${m}</i><small>${w ? +w + ' ק"ג' : 'משקל גוף'}</small></button></li>`; }).join('');
+  $('last').hidden = !!e.kind; txt('last', a ? `בפעם הקודמת: ${a.l.map(x => fmtSet(x, e.gear)).join(', ')}. ${a.top ? (a.up ? `כל הסטים מלאים - היום עולים ל-${a.up.w} ק"ג.` : 'כל הסטים מלאים - היום מאטים את הירידה או מוסיפים חזרות.') : 'היום מנסים להוסיף חזרה אחת לפחות.'}` : 'פעם ראשונה? להתחיל קל. בסוף הסט צריכות להישאר 2 חזרות ברזרבה.');
+  const item = (p, i) => { const x = EX[p[0]], k = done(p[0]).length, m = nSets(p), c = change(path, i), w = path[i].w; return `<li class="${x.kind ? 'sub' : ''}">${!x.kind && ['plates', 'bar'].includes(c.kind) ? `<p>${c.t}</p>` : ''}<button data-i="${i}" aria-current="${i === S.ex}" class="${k >= m ? 'ok' : ''}"><b>${x.n}</b><i>${x.kind ? (k ? '✓' : '') : `${k}/${m}`}</i>${x.kind ? '' : `<small>${w ? +w + ' ק"ג' : 'משקל גוף'}</small>`}</button></li>`; };
+  const all = day().plan.map((p, i) => [p, i]), kind = k => all.filter(([p]) => EX[p[0]].kind === k);
+  const group = (k, t) => { const g = kind(k); return `<li><button class="g" data-i="${(g.find(([p]) => !done(p[0]).length) || g[0])[1]}" aria-expanded="${e.kind === k}"><b>${t}</b><i>${g.filter(([p]) => done(p[0]).length).length}/${g.length}</i></button></li>` + (e.kind === k ? g.map(q => item(...q)).join('') : ''); };
+  $('list').innerHTML = group('warm', 'חימום') + kind(undefined).map(q => item(...q)).join('') + group('cool', 'מתיחות');
   drawWeek();
 }
 function drawWeek() {
   const s = new Date(); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - s.getDay()); const c = {}, g = {};
-  DAYS.forEach(d => d.plan.forEach(p => { const k = EX[p[0]].grp; g[k] = (g[k] || 0) + nSets(p); }));
-  live().filter(x => x.at >= +s).forEach(x => Object.entries(x.ex).forEach(([k, l]) => { if (EX[k]) c[EX[k].grp] = (c[EX[k].grp] || 0) + l.length; }));
+  DAYS.forEach(d => d.main.forEach(p => { const k = EX[p[0]].grp; g[k] = (g[k] || 0) + nSets(p); }));
+  live().filter(x => x.at >= +s).forEach(x => Object.entries(x.ex).forEach(([k, l]) => { if (EX[k]?.grp) c[EX[k].grp] = (c[EX[k].grp] || 0) + l.length; }));
   $('week').innerHTML = Object.keys(GROUPS).map(k => `<div class="bar"><span>${GROUPS[k]}</span><div><i style="width:${Math.min(100, (c[k] || 0) / g[k] * 100)}%"></i></div><span>${c[k] || 0} מתוך ${g[k]}</span></div>`).join('');
-  const h = live().slice(0, 12); $('hist').innerHTML = h.length ? h.map(x => { const d = DAYS.find(q => q.id === x.day); return `<div class="log"><span><b>${d ? d.t : ''}</b><br><span class="mut">${new Date(+x.at).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' })} - ${Object.values(x.ex).reduce((a, l) => a + l.length, 0)} סטים</span></span><button data-x="${Object.keys(S.sess).indexOf(x.id)}">מחיקה</button></div>`; }).join('') : '<p class="mut" style="margin-top:8px">כאן יופיעו האימונים אחרי הסט הראשון.</p>';
+  const h = live().slice(0, 12); $('hist').innerHTML = h.length ? h.map(x => { const d = DAYS.find(q => q.id === x.day); return `<div class="log"><span><b>${d ? d.t : ''}</b><br><span class="mut">${new Date(+x.at).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' })} - ${main(x) ? main(x) + ' סטים' : 'חימום או מתיחות בלבד'}</span></span><button data-x="${Object.keys(S.sess).indexOf(x.id)}">מחיקה</button></div>`; }).join('') : '<p class="mut" style="margin-top:8px">כאן יופיעו האימונים אחרי הסט הראשון.</p>';
 }
 function drawPlates() { S.plates.forEach((n, i) => { if (document.activeElement !== $('p' + i)) $('p' + i).value = n; }); const m = g => options(g).slice(-1)[0].w; txt('pmax', `המקסימום שיוצא מזה: ${m('db')} ק"ג לכל משקולת או ${m('ez')} ק"ג על מוט W, עם עד 4 צלחות בכל קצה.`); }
 const drawAll = () => { drawDays(); drawEx(); drawLog(); drawPlates(); };
@@ -119,13 +128,20 @@ const ease = x => x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2;
 function phaseAt(c, T) { const sum = T[0] + T[1] + T[2] + T[3], k = Math.floor(c / sum); let x = c - k * sum; for (let i = 0; i < 4; i++) { if (x < T[i]) return { k, i, x: x / T[i], left: T[i] - x }; x -= T[i]; } return { k, i: 3, x: 1, left: 0 }; }
 const height = p => p.i === 0 ? ease(p.x) : p.i === 1 ? 1 : p.i === 2 ? 1 - ease(p.x) : 0;
 function show(flip) { clock = 0; if (ok) Coach.select(id(), flip); document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', false)); }
-function stopRun() { run = null; txt('rep', ''); txt('go', 'התחלת סט'); }
+const goTxt = () => E().kind === 'cool' ? 'התחלת מתיחה' : E().kind ? 'התחלת חימום' : 'התחלת סט';
+function stopRun() { run = null; txt('rep', ''); txt('go', goTxt()); }
 function frame(ts) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (ts - prevT) / 1000 || 0); prevT = ts; tickRest();
   const e = E(), T = e.tempo; let t;
   if (run && run.wait > 0) { // countdown before a set or a side change
     const b = Math.ceil(run.wait); run.wait -= dt; const c = Math.ceil(run.wait); if (c !== b) { beep(c > 0 ? 520 : 900, c > 0 ? .1 : .3); if (c > 0 && c < 4) say(['', 'אחת', 'שתיים', 'שלוש'][c]); }
-    txt('phase', run.side ? 'מחליפים צד' : 'להתכונן'); txt('sub', e.cue[0]); txt('rep', String(Math.max(1, c))); t = 0; clock = 0; run.last = '';
+    txt('phase', run.side ? 'להחליף צד' : 'להתכונן'); txt('sub', e.cue[0]); txt('rep', String(Math.max(1, c))); t = 0; clock = 0; run.last = '';
+  } else if (run && e.secs) { // timed: a held stretch, or continuous movement
+    run.el += dt; clock += dt; const v = input(), left = Math.ceil(v.r - run.el);
+    if (e.hold) { t = ease(Math.min(1, run.el / 2)) - .025 * (1 - Math.cos(Math.max(0, run.el - 2) * 1.4)); txt('phase', run.el < 2 ? e.p[0] : 'להחזיק ולנשום'); } else { const p = phaseAt(clock, T); t = height(p); txt('phase', e.n); }
+    txt('sub', e.cue[Math.min(2, Math.floor(run.el / v.r * 3))]);
+    if (left !== run.last) { run.last = left; txt('rep', String(Math.max(0, left))); if (left > 0 && left <= 3) beep(520); if (left === Math.round(v.r / 2)) say(e.cue[1]); }
+    if (left <= 0) { beep(900, .3); if (e.uni && !run.side) { say('להחליף צד'); run.side = 1; run.wait = 5; run.el = 0; if (ok) Coach.select(id(), true); } else finish(); }
   } else {
     if (run || play) clock += dt * (slow && !run ? .4 : 1);
     const p = phaseAt(clock, T); t = height(p);
@@ -141,22 +157,24 @@ function frame(ts) {
   }
   if (ok && vis && !document.hidden) Coach.render(t);
 }
-function start() { S.rest = null; run = { reps: 0, side: 0, wait: 5, last: '' }; clock = 0; if (ok) Coach.select(id()); beep(520); txt('go', 'סיימתי את הסט'); txt('rep', '5'); drawRest(); if (innerWidth <= 860) $('stage').scrollIntoView({ behavior: play ? 'smooth' : 'auto' }); }
-function finish() { const v = input(), r = run.reps; if (E().uni ? run.side : 1) { if (r > 0) v.r = E().uni ? Math.min(v.r, Math.max(r, 1)) : r; } const none = !r && !run.side; stopRun(); show(); if (none) return drawLog(); log(); }
-function log() {
+function start() { S.rest = null; run = { reps: 0, el: 0, side: 0, wait: 5, last: '' }; clock = 0; if (ok) Coach.select(id()); beep(520); txt('go', E().kind ? 'סיימתי' : 'סיימתי את הסט'); txt('rep', '5'); drawRest(); if (innerWidth <= 860) $('stage').scrollIntoView({ behavior: play ? 'smooth' : 'auto' }); }
+function finish() {
+  if (E().secs) { const some = run.el >= 5 || run.side; stopRun(); show(); return some ? log(true) : drawLog(); }
+  const v = input(), r = run.reps; if (E().uni ? run.side : 1) { if (r > 0) v.r = E().uni ? Math.min(v.r, Math.max(r, 1)) : r; } const none = !r && !run.side; stopRun(); show(); if (none) return drawLog(); log(true); }
+function log(guided) { // guided: the coach ran it, so warm-ups and stretches flow into each other
   const v = input(); let s = today(); if (!s) { const i = 's' + now(); s = S.sess[i] = { id: i, day: S.day, at: now(), ex: {} }; }
   (s.ex[id()] ||= []).push([v.w, v.r]); touch(s);
-  const n = nSets(row()), k = done(id()).length, all = day().plan.every(p => done(p[0]).length >= nSets(p));
-  if (all) { S.rest = null; over(); } else { const nx = k >= n && S.ex < day().plan.length - 1 ? change(setups(), S.ex + 1) : null; S.rest = { end: now() + (E().rest + (nx && EXTRA[nx.kind] || 0)) * 1000, next: k >= n, ch: nx && nx.kind !== 'none' ? `${nx.t}: ${nx.d}` : '' }; say(k >= n ? 'כל הכבוד, סיימת את התרגיל' : 'סט מצוין, מנוחה'); }
+  const n = nSets(row()), k = done(id()).length, last = S.ex === day().plan.length - 1, nk = !last && EX[day().plan[S.ex + 1][0]].kind, all = (last && k >= n) || day().plan.every(p => done(p[0]).length >= nSets(p));
+  if (all) { S.rest = null; over(); } else { const nx = k >= n && S.ex < day().plan.length - 1 ? change(setups(), S.ex + 1) : null; S.rest = { end: now() + (E().rest + (nx && EXTRA[nx.kind] || 0)) * 1000, next: k >= n, auto: !!(guided && nk && nk === E().kind), ch: nx && nx.kind !== 'none' ? `${nx.t}: ${nx.d}` : '' }; say(E().kind ? 'יופי' : k >= n ? 'כל הכבוד, סיימת את התרגיל' : 'סט מצוין, מנוחה'); }
   keep(); drawLog(); drawRest();
 }
-function over() { const s = today(); const n = s ? Object.values(s.ex).reduce((a, l) => a + l.length, 0) : 0; txt('dtext', n ? `האימון נשמר: ${n} סטים. האימון הבא בתור: ${DAYS[(DAYS.indexOf(day()) + 1) % 4].t}.` : 'עוד לא נרשמו סטים באימון הזה.'); $('done').hidden = false; if (n) say('האימון הסתיים, כל הכבוד'); }
-function drawRest() { txt('rc', S.rest?.ch || ''); $('rc').hidden = !S.rest?.ch; $('rest').hidden = !S.rest; }
+function over() { const s = today(); const n = s ? main(s) : 0; txt('dtext', n ? `האימון נשמר: ${n} סטים. האימון הבא בתור: ${DAYS[(DAYS.indexOf(day()) + 1) % 4].t}.` : 'עוד לא נרשמו סטים באימון הזה.'); $('done').hidden = false; if (n) say('האימון הסתיים, כל הכבוד'); }
 let lastSec = -1;
+function drawRest() { lastSec = -1; tickRest(); txt('rc', S.rest?.ch || ''); $('rc').hidden = !S.rest?.ch; $('rest').hidden = !S.rest; }
 function tickRest() {
   if (!S.rest) return; const l = Math.ceil((S.rest.end - now()) / 1000); if (l === lastSec) return; lastSec = l;
-  if (l <= 0) { const n = S.rest.next, late = l < -5; S.rest = null; keep(); drawRest(); if (!late) { beep(900, .4); say('סוף המנוחה'); } if (n && S.ex < day().plan.length - 1) go(S.ex + 1); return; }
-  if (l <= 3) beep(520); txt('rt', Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0')); txt('rl', S.rest.next && S.ex < day().plan.length - 1 ? 'מנוחה, ואז: ' + EX[day().plan[S.ex + 1][0]].n : 'מנוחה');
+  if (l <= 0) { const n = S.rest.next, late = l < -5, auto = S.rest.auto && l > -12; S.rest = null; keep(); drawRest(); if (!late) { beep(900, .4); say('סוף המנוחה'); } if (n && S.ex < day().plan.length - 1) { go(S.ex + 1); if (auto) start(); } return; }
+  if (l <= 3) beep(520); txt('rt', Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0')); txt('rl', S.rest.next && S.ex < day().plan.length - 1 ? (S.rest.auto ? 'מיד ממשיכים: ' : 'מנוחה, ואז: ') + EX[day().plan[S.ex + 1][0]].n : 'מנוחה');
 }
 function go(i) { stopRun(); S.ex = i; keep(); drawEx(); drawLog(); show(); }
 
@@ -172,16 +190,20 @@ $('dok').onclick = () => $('done').hidden = true;
 $('sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; if (b.dataset.y) { const s = today(); s.ex[id()].splice(+b.dataset.s, 1); if (!s.ex[id()].length) delete s.ex[id()]; if (!Object.keys(s.ex).length) s.del = true; touch(s); S.rest = null; drawRest(); drawLog(); } else { b.dataset.y = 1; b.textContent = 'למחוק?'; setTimeout(() => b.isConnected && drawLog(), 3000); } };
 $('hist').onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return; if (b.dataset.y) { const s = Object.values(S.sess)[+b.dataset.x]; s.del = true; touch(s); drawLog(); } else { b.dataset.y = 1; b.textContent = 'למחוק?'; } };
 const step = (d) => { const o = options(E().gear), v = input(), i = o.findIndex(q => q.w === v.w); v.w = o[Math.max(0, Math.min(o.length - 1, i + d))].w; keep(); drawLog(); };
-const reps = d => { const v = input(); v.r = Math.max(1, Math.min(99, v.r + d)); keep(); drawLog(); };
+const reps = d => { const v = input(), q = E().secs ? 5 : 1; v.r = Math.max(q, Math.min(E().secs ? 180 : 99, v.r + d * q)); keep(); drawLog(); };
 $('same').onclick = e => { input().w = +e.currentTarget.dataset.w; keep(); drawLog(); };
 $('wm').onclick = () => step(-1); $('wp').onclick = () => step(1); $('rm').onclick = () => reps(-1); $('rp').onclick = () => reps(1);
-$('r15').onclick = () => { if (S.rest) { S.rest.end += 15000; keep(); } }; $('rs').onclick = () => { if (S.rest) { S.rest.end = now() - 9000; } };
+$('r15').onclick = () => { if (S.rest) { S.rest.end += 15000; keep(); } }; $('rs').onclick = () => { if (S.rest) { S.rest.end = now() - 9000; tickRest(); } };
 const drawPlay = () => { txt('play', play ? 'עצירה' : 'הפעלה'); }; $('play').onclick = () => { play = !play; drawPlay(); }; drawPlay();
 $('slow').onclick = () => { slow = !slow; $('slow').setAttribute('aria-pressed', slow); };
 document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { Coach.view(b.dataset.v); document.querySelectorAll('[data-v]').forEach(q => q.setAttribute('aria-pressed', q === b)); });
 const drawSnd = () => { txt('snd', S.snd ? 'קול פועל' : 'קול כבוי'); $('snd').setAttribute('aria-pressed', S.snd); }; $('snd').onclick = () => { S.snd = !S.snd; if (!S.snd) window.speechSynthesis?.cancel(); keep(); drawSnd(); beep(); }; drawSnd();
 [0, 1, 2].forEach(i => $('p' + i).oninput = e => { S.plates[i] = Math.max(0, Math.min(40, parseInt(e.target.value) || 0)); setT(); drawPlates(); drawLog(); });
-new IntersectionObserver(x => vis = x[0].isIntersecting).observe($('cv'));
+// rest timer and start button stay on screen: always docked on narrow screens, and on wide ones once their own spot scrolls away
+const small = matchMedia('(max-width:1000px)'); let seen = true;
+const dock = () => { const f = small.matches || !seen, d = $('dock'); if (f) document.body.style.paddingBottom = d.offsetHeight + 'px'; else document.body.style.paddingBottom = ''; if (!small.matches && f && !d.classList.contains('fix')) $('dockbox').style.minHeight = d.offsetHeight + 'px'; if (!f || small.matches) $('dockbox').style.minHeight = ''; d.classList.toggle('fix', f); };
+const io2 = new IntersectionObserver(x => { seen = x[x.length - 1].isIntersecting; dock(); }); io2.observe($('dockbox')); small.addEventListener('change', dock); const ro = new ResizeObserver(dock); ro.observe($('dock')); dock();
+const io1 = new IntersectionObserver(x => vis = x[0].isIntersecting); io1.observe($('cv'));
 
 // ---- account storage: the viewer's own private folder. Local copy first, newest edit wins.
 let col = null, chain = Promise.resolve(); const wait = {};

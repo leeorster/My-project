@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>המאמן שלי</title>
-<meta name="claude:search" content="Hebrew home-gym workout coach for chest, back, shoulders and arms, four days a week. A 3D figure demonstrates each exercise with the working muscles in red, and the person can turn it, start a guided set with rep counting, log weights and reps, and get a rest timer and plate calculator. Stone-grey page with black and red, like gym plates. Also: workout tracker, personal trainer app, exercise guide.">
+<meta name="claude:search" content="Hebrew home-gym workout coach for chest, back, shoulders and arms, four days a week. A 3D figure demonstrates each exercise with the working muscles in red, and the person can turn it, start a guided set with rep counting, log weights and reps, and get a rest timer and plate calculator. Each day opens with a guided warm-up and ends with guided stretches. Stone-grey page with black and red, like gym plates. Also: workout tracker, personal trainer app, exercise guide.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
 <style>
@@ -25,11 +25,12 @@ option{background:var(--card)}
 .days b{display:block;font-size:16px}.days span{font-size:14px}
 .days [aria-pressed=true]{background:var(--slab);color:#fff}
 .stage{display:grid;grid-template:"rail view nav" auto "rail view slab" 1fr "rail tools slab" auto / minmax(210px,.6fr) minmax(0,1.3fr) minmax(330px,1fr);background:var(--stone)}
-.view{position:relative;min-height:520px;grid-area:view}.slab{grid-area:slab}
+.view{position:relative;min-height:520px;grid-area:view}.pin{position:relative;height:100%}.slab{grid-area:slab}
 .rail{grid-area:rail;list-style:none;margin:0;padding:12px;padding-inline-start:max(12px,1.5vw);display:flex;flex-direction:column;gap:6px;background:light-dark(#c4bcaf,#26221f)}
 .rail li{margin:0}.rail button{width:100%;display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:center;text-align:start;padding:8px 12px;background:var(--card);line-height:1.3;border:2px solid transparent}
 .rail b{font-size:16px}.rail i{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}.rail small{grid-column:1/-1;font-size:14px;color:var(--mut)}
 .rail [aria-current=true]{background:var(--slab);color:#fff;border-color:#ff6a5c}.rail [aria-current=true] small{color:#c9c1b7}.rail .ok i{color:var(--redt)}.rail [aria-current=true].ok i{color:#ff8375}
+.rail .g{background:transparent;border:2px solid light-dark(#8f8678,#5a534c)}.rail .sub button{padding-block:4px;min-height:44px}.rail .sub b{font-weight:500}
 .rail p{font-size:13px;font-weight:700;color:light-dark(#a01510,#ff8f82);padding:0 12px 4px}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
 .ph{position:absolute;inset-inline-start:max(16px,3vw);top:16px;pointer-events:none}
@@ -50,8 +51,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .inp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.inp label,.inp p{font-size:14px;color:#c9c1b7}
 .st{display:grid;grid-template-columns:46px 1fr 46px;background:#35312e;border-radius:8px;margin-top:4px;direction:ltr}
 .st button{font-size:24px}.st output{display:grid;place-content:center;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
-.rest{background:var(--red);border-radius:10px;padding:14px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
-.rest b{font-size:46px;line-height:1;font-variant-numeric:tabular-nums}.rest div{display:flex;gap:6px}.rest button{background:#8d1510;color:#fff;padding:0 14px}
+.dock{display:grid;gap:8px}.dock.fix{position:fixed;z-index:4;inset:auto 0 0;padding:10px max(16px,calc(50vw - 340px)) calc(10px + env(safe-area-inset-bottom,0px));background:var(--slab);color:#fff;box-shadow:0 -1px 0 #45403b}
+.rest{background:#f3eee7;color:#1b1918;border-radius:8px;padding:8px 14px;font-size:15px;line-height:1.35;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.rest b{font-size:40px;line-height:1;font-variant-numeric:tabular-nums}.rest div{display:flex;gap:6px}.rest button{background:#35312e;color:#fff;padding:0 14px}
 .tip{border-top:1px solid #45403b;padding-top:12px;font-size:15px}
 main section{padding-block:clamp(28px,4vw,52px);border-bottom:1px solid var(--line)}
 .guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px}
@@ -64,7 +66,7 @@ ol,ul{padding-inline-start:22px}li{margin-bottom:6px}ol li::marker{font-weight:8
 .log{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-block:8px}.log button{color:var(--redt);padding:0 10px}
 .pl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:12px}.pl input{width:100%;height:48px;border:2px solid var(--line);border-radius:8px;background:var(--card);font-size:18px;padding:0 10px;margin-top:4px}
 .dlg{position:fixed;inset:auto 0 0;background:var(--red);color:#fff;padding:16px max(16px,4vw);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;z-index:5}.dlg button{background:#fff;color:#1b1918;padding:0 20px;font-weight:700}
-@media(max-width:1000px){.stage{grid-template:"nav nav" auto "rail view" minmax(340px,auto) "tools tools" auto "slab slab" auto / minmax(118px,.42fr) minmax(0,1fr)}.view{min-height:0}.tools{padding-top:8px}.nav{padding:8px 12px}.go{position:sticky;bottom:8px;z-index:2;box-shadow:0 0 0 8px var(--slab)}}
+@media(max-width:1000px){.stage{grid-template:"nav nav" auto "rail view" minmax(340px,auto) "tools tools" auto "slab slab" auto / minmax(118px,.42fr) minmax(0,1fr)}.view{min-height:0}.tools{padding-top:8px}.nav{padding:8px 12px}.pin{position:sticky;top:0;height:min(100%,430px)}}
 @media(max-width:600px){.rail{padding:6px;gap:4px}.rail button{padding:5px 7px;line-height:1.2;gap:0 4px;border-radius:6px}.rail b{font-size:13px}.rail i,.rail small{font-size:13px}.rail p{padding:0 4px 2px;line-height:1.15}.tools{gap:4px;padding-inline:8px}.tools button{padding:0 10px}.ph{inset-inline-start:10px;top:10px}.ph b{font-size:19px}.rep{top:auto;bottom:0;inset-inline-end:10px}}
 @media(max-width:860px){.guide,.two{grid-template-columns:minmax(0,1fr)}.guide .wide{grid-column:auto}}
 @media(max-width:600px){.days{gap:4px}.days button{padding:8px}.days b{font-size:14px}.days span{display:block;font-size:13px}}
@@ -79,17 +81,19 @@ ol,ul{padding-inline-start:22px}li{margin-bottom:6px}ol li::marker{font-weight:8
 <div class="stage" id="stage">
   <div class="nav"><button class="alt" id="prev">הקודם</button><button class="alt nx" id="next">התרגיל הבא</button></div>
   <ol class="rail" id="list" aria-label="תרגילי היום"></ol>
-  <div class="view">
+  <div class="view"><div class="pin">
     <canvas id="cv" role="img" aria-label="הדגמת התרגיל"></canvas>
     <div class="ph"><b id="phase">טוען הדגמה...</b><span id="sub"></span></div><div class="rep" id="rep" aria-live="off"></div>
-  </div>
+  </div></div>
   <div class="tools"><button id="play" aria-pressed="false">עצירה</button><button data-v="side">צד</button><button data-v="front">חזית</button><button data-v="back">גב</button><button id="slow" aria-pressed="false">הילוך איטי</button></div>
   <div class="slab">
     <div><p class="m" id="pos"></p><div class="nm"><h2 id="name"></h2></div><p class="m" id="goal" style="margin-top:6px"></p></div>
     <div class="setup" id="setupbox"><b id="ch"></b><span id="load"></span><button id="same" hidden></button></div>
     <div class="sets" id="sets"></div>
-    <div class="rest" id="rest" hidden><div style="display:block"><span id="rl">מנוחה</span><br><b id="rt">0:00</b></div><div><button id="r15">+15</button><button id="rs">דילוג</button></div><span id="rc" style="grid-column:1/-1"></span></div>
-    <button class="go" id="go">התחלת סט</button>
+    <div class="dockbox" id="dockbox"><div class="dock" id="dock">
+      <div class="rest" id="rest" hidden><div style="display:block"><span id="rl">מנוחה</span><br><b id="rt">0:00</b></div><div><button id="r15">+15</button><button id="rs">דילוג</button></div><span id="rc" style="grid-column:1/-1"></span></div>
+      <button class="go" id="go">התחלת סט</button>
+    </div></div>
     <div class="inp"><div id="wbox"><p id="wl">משקל</p><div class="st"><button id="wm" aria-label="פחות משקל">-</button><output id="wv"></output><button id="wp" aria-label="יותר משקל">+</button></div></div>
       <div><p id="rlab">חזרות</p><div class="st"><button id="rm" aria-label="פחות חזרות">-</button><output id="rv"></output><button id="rp" aria-label="יותר חזרות">+</button></div></div></div>
     <button class="alt" id="save">רישום סט בלי הדרכה</button>
@@ -104,9 +108,6 @@ ol,ul{padding-inline-start:22px}li{margin-bottom:6px}ol li::marker{font-weight:8
     <div><h3>נשימה וקצב</h3><p id="air"></p></div>
     <div class="wide"><h3>טעויות נפוצות</h3><ul id="no"></ul></div>
   </section>
-  <section><h2 id="dt"></h2><p class="mut" id="dd" style="margin-top:6px"></p>
-    <div class="two" style="margin-top:26px"><div><h3>חימום, 5 דקות</h3><ul><li>דקה הליכה במקום עם סיבובי ידיים גדולים, קדימה ואחורה.</li><li>10 שכיבות סמיכה על הקיר ו-10 קירובי שכמות.</li><li>15 הרחקות לצדדים בלי משקל.</li><li>סט קל של 12 חזרות מהתרגיל הראשון, בחצי משקל.</li></ul></div>
-    <div><h3>סיום, 3 דקות</h3><ul><li>מתיחת חזה במשקוף, 30 שניות לכל צד.</li><li>משיכת יד מול הגוף לכתף, 30 שניות לכל צד.</li><li>מתיחת יד אחורית מעל הראש, 30 שניות לכל צד.</li></ul></div></div></section>
   <section class="two"><div><h2>השבוע שלי</h2><p class="mut" style="margin-top:6px">סטים שבוצעו מראשון, מול היעד בתוכנית</p><div id="week"></div></div><div><h3>היסטוריה</h3><div id="hist"></div><p class="mut" id="sync" style="margin-top:10px"></p></div></section>
   <section class="two"><div><h2>הצלחות שלי</h2><p style="margin-top:8px">המלאי שממנו מחושבים המשקלים האפשריים וההחלפות בין התרגילים. קנית עוד? מעדכנים כאן.</p>
     <div class="pl"><label>1.25 ק"ג<input id="p0" type="number" inputmode="numeric" min="0" max="40"></label><label>1.5 ק"ג<input id="p1" type="number" inputmode="numeric" min="0" max="40"></label><label>2 ק"ג<input id="p2" type="number" inputmode="numeric" min="0" max="40"></label></div><p id="pmax" class="mut"></p></div>
