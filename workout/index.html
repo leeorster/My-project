@@ -44,7 +44,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .go{background:var(--red);color:#fff;font-weight:700;font-size:19px;min-height:58px;width:100%}
 .alt{background:#35312e;color:#fff;padding:0 16px}
 .nav{grid-area:nav;background:var(--slab);padding:16px max(18px,2vw) 0;display:grid;grid-template-columns:auto 1fr;gap:8px}.nav .nx{background:#f3eee7;color:#1b1918;font-weight:700}
-.setup{background:#35312e;border-radius:8px;padding:12px 14px;font-size:15px}.setup b{display:block}.setup button{background:#f3eee7;color:#1b1918;padding:0 14px;margin-top:8px}
+.setup{background:#35312e;border-radius:8px;padding:12px 14px;font-size:15px}.setup b{display:block}.setup span{white-space:pre-line}.setup button{background:#f3eee7;color:#1b1918;padding:0 14px;margin-top:8px}
 .sets{display:flex;flex-wrap:wrap;gap:6px}
 .sets button,.sets span{min-width:64px;min-height:48px;border-radius:8px;display:grid;place-content:center;text-align:center;font-size:14px;line-height:1.25;padding:4px 8px}
 .sets span{border:2px dashed #5d5650;color:#b9b0a5}.sets span.on{border:2px solid #ff6a5c;color:#fff}.sets button{background:#f3eee7;color:#1b1918;font-weight:700}
@@ -66,7 +66,7 @@ ol,ul{padding-inline-start:22px}li{margin-bottom:6px}ol li::marker{font-weight:8
 .log{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-block:8px}.log button{color:var(--redt);padding:0 10px}
 .pl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:12px}.pl input{width:100%;height:48px;border:2px solid var(--line);border-radius:8px;background:var(--card);font-size:18px;padding:0 10px;margin-top:4px}
 .dlg{position:fixed;inset:auto 0 0;background:var(--red);color:#fff;padding:16px max(16px,4vw);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;z-index:5}.dlg button{background:#fff;color:#1b1918;padding:0 20px;font-weight:700}
-@media(max-width:1000px){.stage{grid-template:"nav nav" auto "rail view" minmax(340px,auto) "tools tools" auto "slab slab" auto / minmax(118px,.42fr) minmax(0,1fr)}.view{min-height:0}.tools{padding-top:8px}.nav{padding:8px 12px}.pin{position:sticky;top:0;height:min(100%,430px)}}
+@media(max-width:1000px){.stage{grid-template:"nav nav" auto "setup setup" auto "rail view" minmax(340px,auto) "tools tools" auto "slab slab" auto / minmax(118px,.42fr) minmax(0,1fr)}.view{min-height:0}.tools{padding-top:8px}.nav{padding:8px 12px}.stage>.setup{grid-area:setup;border-radius:0;padding:10px max(16px,3vw);background:var(--slab);color:#fff;border-top:1px solid #45403b}.pin{position:sticky;top:0;height:min(100%,430px)}}
 @media(max-width:600px){.rail{padding:6px;gap:4px}.rail button{padding:5px 7px;line-height:1.2;gap:0 4px;border-radius:6px}.rail b{font-size:13px}.rail i,.rail small{font-size:13px}.rail p{padding:0 4px 2px;line-height:1.15}.tools{gap:4px;padding-inline:8px}.tools button{padding:0 10px}.ph{inset-inline-start:10px;top:10px}.ph b{font-size:19px}.rep{top:auto;bottom:0;inset-inline-end:10px}}
 @media(max-width:860px){.guide,.two{grid-template-columns:minmax(0,1fr)}.guide .wide{grid-column:auto}}
 @media(max-width:600px){.days{gap:4px}.days button{padding:8px}.days b{font-size:14px}.days span{display:block;font-size:13px}}
@@ -89,6 +89,7 @@ ol,ul{padding-inline-start:22px}li{margin-bottom:6px}ol li::marker{font-weight:8
   <div class="slab">
     <div><p class="m" id="pos"></p><div class="nm"><h2 id="name"></h2></div><p class="m" id="goal" style="margin-top:6px"></p></div>
     <div class="setup" id="setupbox"><b id="ch"></b><span id="load"></span><button id="same" hidden></button></div>
+    <div id="setupspot" hidden></div>
     <div class="sets" id="sets"></div>
     <div class="dockbox" id="dockbox"><div class="dock" id="dock">
       <div class="rest" id="rest" hidden><div style="display:block"><span id="rl">מנוחה</span><br><b id="rt">0:00</b></div><div><button id="r15">+15</button><button id="rs">דילוג</button></div><span id="rc" style="grid-column:1/-1"></span></div>

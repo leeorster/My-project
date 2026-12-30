@@ -53,7 +53,7 @@ function setups() {
   };
   walk(0, [null, null], null, 0, []); return best.path;
 }
-const plist = c => c.map((n, i) => n ? `${n} × ${PW[i]}` : '').filter(Boolean).join(' + ');
+const plist = c => c.map((n, i) => n ? `${n === 1 ? 'צלחת' : n + ' צלחות'} ${PW[i]}` : '').filter(Boolean).join(' + ');
 const delta = (a, b) => { const d = b.map((n, i) => n - a[i]), off = plist(d.map(n => Math.max(0, -n))), on = plist(d.map(n => Math.max(0, n))); return [off && `להוריד ${off}`, on && `להוסיף ${on}`].filter(Boolean).join(', '); };
 function change(path, i) { // what to do before exercise i: kind = prep | none | plates | bar
   const p = path[i]; if (p.g === 'red') return { kind: 'none', t: 'בלי הרכבה', d: 'לוקחים את המשקולות האדומות.' }; if (p.g === 'body') return { kind: 'none', t: 'בלי הרכבה', d: 'רק משקל גוף.' };
@@ -61,7 +61,7 @@ function change(path, i) { // what to do before exercise i: kind = prep | none |
   const { from, to } = p, end = `על כל קצה: ${plist(p.c)} ק"ג.`;
   if (from.bar === null) { // first loaded exercise: also prepare the second dumbbell for later
     const later = path.slice(i).find(q => q.c && q.to.rods[1]), c2 = later?.to.rods[1];
-    if (p.g === 'one' && c2) return { kind: 'prep', t: 'להכין לפני האימון', d: String(c2) === String(p.c) ? `שתי משקולות זהות, ${end}` : `משקולת ראשונה, לתרגיל הזה - ${end} משקולת שנייה, לתרגיל הבא - על כל קצה: ${plist(c2)} ק"ג.` };
+    if (p.g === 'one' && c2) return { kind: 'prep', t: 'להכין לפני האימון', d: String(c2) === String(p.c) ? `שתי משקולות זהות, ${end}` : `משקולת ראשונה, על כל קצה: ${plist(p.c)} ק"ג.\nמשקולת שנייה, על כל קצה: ${plist(c2)} ק"ג.` };
     return { kind: 'prep', t: 'להכין לפני האימון', d: end };
   }
   const n = p.g === 'one' ? 1 : 2, ds = []; for (let q = 0; q < n; q++) ds.push(from.rods[q] ? delta(from.rods[q], to.rods[q]) : '');
@@ -93,6 +93,10 @@ function drawEx() {
   $('chips').innerHTML = e.main.map(m => `<span class="x">${MUSCLES[m][0]}</span>`).join('') + e.help.map(m => `<span>${MUSCLES[m][0]} - ${e.kind === 'cool' ? 'נמתח גם' : 'מסייע'}</span>`).join('');
   $('prev').disabled = !S.ex; $('prev').style.opacity = S.ex ? 1 : .4; txt('next', S.ex < day().plan.length - 1 ? 'התרגיל הבא' : 'סיום אימון');
 }
+// on narrow screens anything to build or change goes above the demo, where it is seen without scrolling
+const small = matchMedia('(max-width:1000px)'); let topBox = false;
+const place = () => { const b = $('setupbox'), up = small.matches && topBox; if (up !== (b.parentElement === $('stage'))) up ? $('list').before(b) : $('setupspot').before(b); };
+small.addEventListener('change', place);
 function drawLog() {
   const e = E(), r = row(), d = done(id()), n = nSets(r), v = input();
   $('sets').innerHTML = d.map((a, i) => `<button data-s="${i}" aria-label="ביטול סט ${i + 1}">${fmtSet(a, e.gear)}</button>`).join('') + Array.from({ length: Math.max(0, n - d.length) }, (_, i) => `<span class="${i ? '' : 'on'}">סט ${d.length + i + 1}</span>`).join('');
@@ -100,7 +104,7 @@ function drawLog() {
   $('wbox').hidden = e.gear === 'body'; txt('wl', e.gear === 'db' ? 'ק"ג לכל משקולת' : e.gear === 'red' ? 'ק"ג לכל יד' : 'ק"ג'); txt('wv', String(v.w)); txt('rv', String(v.r)); txt('rlab', repName());
   const path = setups(), cg = change(path, S.ex), cur = path[S.ex]; 
   const first = S.ex ? null : path.map((p, i) => change(path, i)).find(c => c.kind === 'prep'), box = first || cg; // the very first screen shows what to build before warming up
-  $('setupbox').hidden = !first && e.kind && e.gear === 'body'; txt('ch', box.t); txt('load', box.d);
+  $('setupbox').hidden = !first && e.kind && e.gear === 'body'; txt('ch', box.t); txt('load', box.d); topBox = box.kind !== 'none'; place();
   let sw = 0; if (cur.c && cur.from.bar !== null) { const [c0, c1] = cur.from.rods, one = e.gear === 'one', w = c0 && (one || String(c0) === String(c1)) ? (c0[0] * 1.25 + c0[1] * 1.5 + c0[2] * 2) * (e.gear === 'ez' ? 4 : 2) : 0; if (w && w !== v.w && Math.abs(w - v.w) <= v.w * .35) sw = w; }
   $('same').hidden = !sw; $('same').dataset.w = sw; txt('same', `להישאר עם הצלחות הקודמות: ${sw} ק"ג`);
   const a = advice(id(), r);
@@ -200,7 +204,7 @@ document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { Coach.vie
 const drawSnd = () => { txt('snd', S.snd ? 'קול פועל' : 'קול כבוי'); $('snd').setAttribute('aria-pressed', S.snd); }; $('snd').onclick = () => { S.snd = !S.snd; if (!S.snd) window.speechSynthesis?.cancel(); keep(); drawSnd(); beep(); }; drawSnd();
 [0, 1, 2].forEach(i => $('p' + i).oninput = e => { S.plates[i] = Math.max(0, Math.min(40, parseInt(e.target.value) || 0)); setT(); drawPlates(); drawLog(); });
 // rest timer and start button stay on screen: always docked on narrow screens, and on wide ones once their own spot scrolls away
-const small = matchMedia('(max-width:1000px)'); let seen = true;
+let seen = true;
 const dock = () => { const f = small.matches || !seen, d = $('dock'); if (f) document.body.style.paddingBottom = d.offsetHeight + 'px'; else document.body.style.paddingBottom = ''; if (!small.matches && f && !d.classList.contains('fix')) $('dockbox').style.minHeight = d.offsetHeight + 'px'; if (!f || small.matches) $('dockbox').style.minHeight = ''; d.classList.toggle('fix', f); };
 const io2 = new IntersectionObserver(x => { seen = x[x.length - 1].isIntersecting; dock(); }); io2.observe($('dockbox')); small.addEventListener('change', dock); const ro = new ResizeObserver(dock); ro.observe($('dock')); dock();
 const io1 = new IntersectionObserver(x => vis = x[0].isIntersecting); io1.observe($('cv'));
